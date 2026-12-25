@@ -12,7 +12,7 @@ Run `npm start` from this folder. Open http://localhost:8080 on the host, or use
 
 The intended remote is https://github.com/dantai74/i-tank.git. Select GitHub Actions as the Pages source. The workflow publishes web/ directly on a main push or manual run. Run tests locally before pushing. Expected URL after deployment is https://dantai74.github.io/i-tank/.
 
-For online co-op, run the same repository on a single persistent Node server using npm start with PORT supplied by the host. Set window.SERVER in web/config.js to its HTTPS origin without a trailing slash before Pages deployment. The server must support unbuffered event streams. With no separate server, GitHub Pages supports solo only.
+For online co-op, run the same repository on a single persistent Node server using npm start with PORT supplied by the host. The GitHub Pages client uses https://i-tank.onrender.com for rooms. Local and Render-hosted clients use their own origin. Update web/config.js if the hostname changes. The server must support unbuffered event streams. With no separate server, GitHub Pages supports solo only.
 
 This is a private playtest prototype. Rooms are in memory. The server accepts cross-origin requests and lacks abuse controls. Restrict origins, add rate limits and avoid logging session keys in URLs before exposing it to public traffic. It uses HTTP inputs and server-sent events. Real-device latency, reconnects and mobile browser compatibility still need testing.
 

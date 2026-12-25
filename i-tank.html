@@ -41,7 +41,10 @@ main{width:96vw}#console{flex-wrap:wrap;justify-content:space-around;row-gap:3vh
 </section>
 <footer><span id="hp"></span><span id="core"></span><span id="enemy"></span><span id="score"></span></footer>
 </main><script>
-window.SERVER = ''
+// GitHub Pages serves static files. Local and Render servers host their own API.
+window.SERVER = location.hostname === 'dantai74.github.io'
+  ? 'https://i-tank.onrender.com'
+  : ''
 
 const colors=['#ffcd42','#52ceff','#ff776e','#8df588'],names=['Copper Basin','River Relay','Pine Divide'],items=['SHIELD','RAPID','EMP','REPAIR','POWER','CORE SHIELD']
 const dirs=[[0,-1],[1,0],[0,1],[-1,0]],solid='#Bb~C',near=(a,b,r)=>Math.abs(a.x-b.x)<r&&Math.abs(a.y-b.y)<r
