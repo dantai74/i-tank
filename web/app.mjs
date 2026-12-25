@@ -508,6 +508,7 @@ function showDraft(){
  ]))
 }
 function home(){
+ cancelLink()
  events?.close();events=room=null;id=0;mode='home';syncMusic();g=create();g.players[0].role=role
  screen('i-TANK','20 MISSIONS  /  4 BOSSES',[[play,'SOLO CAMPAIGN'],[multi,'MULTIPLAYER'],[chooseRole,'CLASS · '+roles[role].toUpperCase()+' ▸']])
 }
@@ -524,22 +525,54 @@ $('#sound').onclick=()=>{
  updateTracks();beep()
 }
 function multi(){
+ // Start a single wake-up request while the player chooses a room.
+ if(window.SERVER)fetch(window.SERVER+'/api/health',{cache:'no-store'}).catch(()=>{})
  screen('CO-OP','2–4 PLAYERS',[[()=>connect('create'),'CREATE ROOM'],[()=>connect('join',$('input').value.trim().toUpperCase()),'JOIN ROOM'],[home,'BACK']])
  let field=document.createElement('input');field.placeholder='ROOM CODE';field.autocomplete='off';field.spellcheck=false;field.setAttribute('aria-label','Room code');field.maxLength=5;menu.children[3].before(field)
 }
-async function api(path,data={}){
- let r=await fetch(window.SERVER+'/api/'+path+'?'+new URLSearchParams(data),{method:'POST'})
+async function api(path,data={},signal){
+ let r=await fetch(window.SERVER+'/api/'+path+'?'+new URLSearchParams(data),{method:'POST',signal})
  let v=await r.json();if(!r.ok)throw Error(v);return v
 }
 function error(e){home();screen('OFFLINE',e instanceof TypeError||e instanceof SyntaxError?'ROOM SERVER UNAVAILABLE':e.message,[[multi,'TRY AGAIN'],[home,'BACK']])}
 const auth=()=>({room:room.code,key:room.key})
+let linking=null
+function cancelLink(){
+ if(!linking)return
+ clearInterval(linking.timer)
+ linking.controller.abort()
+ linking=null
+}
 async function connect(path,code){
+ cancelLink()
+ const link={controller:new AbortController(),since:performance.now(),stream:false}
+ linking=link
+ mode='linking'
+ const status=()=>{
+  const seconds=Math.floor((performance.now()-link.since)/1000)
+  if(seconds>=(link.stream?15:90)){
+   error(Error(link.stream?'LIVE CONNECTION TIMED OUT':'SERVER TIMED OUT'))
+   return
+  }
+  const title=link.stream?'CONNECTING':path==='create'?'CREATING':'JOINING'
+  const info=link.stream?'WAITING FOR LIVE UPDATES':seconds>=5?'SERVER MAY BE WAKING UP · ALLOW 1 MIN':'CONTACTING SERVER'
+  if(!seconds&&!menu.children?.length)return
+  if(menu.children?.[0])menu.children[0].textContent=info+' · '+seconds+'s'
+  if(menu.children?.[1])menu.children[1].textContent=title
+ }
  try{
- screen('LINKING','PLEASE WAIT',[])
- room=await api(path,{room:code,role});id=room.id;mode='lobby'
+ screen('LINKING','CONTACTING SERVER',[[home,'CANCEL']])
+ status();link.timer=setInterval(status,1000)
+ const result=await api(path,{room:code,role},link.controller.signal)
+ if(linking!==link)return
+ room=result;id=room.id;mode='lobby'
+ link.stream=true;link.since=performance.now();status()
  let count=0,roster=''
- events=new EventSource(window.SERVER+'/api/events?'+new URLSearchParams(auth()))
- events.onmessage=e=>{
+ const stream=new EventSource(window.SERVER+'/api/events?'+new URLSearchParams(auth()))
+ events=stream
+ stream.onmessage=e=>{
+ if(events!==stream)return
+ if(linking===link)cancelLink()
  let m=JSON.parse(e.data)
  if(m.game){
  const previous=g.level
@@ -560,8 +593,8 @@ async function connect(path,code){
  let link=location.href.split('#')[0]+'#'+room.code
  try{await navigator.clipboard.writeText(link);e.target.textContent='COPIED'}catch{prompt('Invite link',link)}
  },'COPY INVITE'],...(id?[[ 'small','WAITING FOR HOST']]:[[start,'START MATCH']]),[home,'LEAVE']])}}
- events.onerror=()=>error(Error('CONNECTION LOST'))
- }catch(e){error(e)}
+ stream.onerror=()=>{if(events===stream)error(Error(linking===link?'LIVE CONNECTION FAILED':'CONNECTION LOST'))}
+ }catch(e){if(linking===link)error(e)}
 }
 function start(){api('start',auth()).catch(error)}
 // Replay recent steering against the same map and collision rules as the server.

@@ -7,6 +7,7 @@ export async function handler(req,res){
  const url=new URL(req.url,'http://localhost'),q=url.searchParams,path=url.pathname
  res.setHeader('Access-Control-Allow-Origin','*')
  const send=(data,status=200)=>{res.writeHead(status);res.end(JSON.stringify(data))}
+ if(path==='/api/health')return send({ok:true})
  if(!path.startsWith('/api/')){
  if(!['/','/game.mjs','/app.mjs','/index.html','/style.css','/config.js','/manifest.webmanifest','/tank-180.png','/tank-192.png','/tank-512.png'].includes(path))return send('Missing',404)
  res.setHeader('Content-Type',path.endsWith('.png')?'image/png':path.endsWith('.webmanifest')?'application/manifest+json':path.endsWith('js')?'text/javascript':path.endsWith('css')?'text/css':'text/html')
@@ -23,8 +24,10 @@ export async function handler(req,res){
  if(!a)return send('Session expired',403)
  r.last=Date.now()
  if(path=='/api/events'){
- res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache','X-Accel-Buffering':'no'})
- a.stream?.end();a.stream=res;res.on('close',()=>{if(a.stream===res)a.stream=null});return}
+ res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','X-Accel-Buffering':'no'})
+ a.stream?.end();a.stream=res
+ res.write(snapshot(r))
+ res.on('close',()=>{if(a.stream===res)a.stream=null});return}
  if(req.method!='POST')return send('Invalid',400)
  if(path==='/api/role'&&!r.game&&[0,1,2,3].includes(+q.get('role')))a.role=+q.get('role')
  if(path=='/api/start'&&a===r.users[0]&&r.game?.status!='play'){
@@ -51,6 +54,9 @@ export function advanceDraft(game){
  game.wait=(game.wait??25)-1/60
  return game.wait<=0||game.picks.every(k=>k>=0)?nextMission(game):game
 }
+function snapshot(r){
+ return 'data: '+JSON.stringify({game:r.game,count:r.users.length,roles:r.game?undefined:r.users.map(u=>u.role)})+'\n\n'
+}
 let tick=0
 export function advance(){
  tick++
@@ -60,7 +66,7 @@ export function advance(){
  for(const u of r.users){u.skill=false;u.ult=false}
  if(r.game)r.game=advanceDraft(r.game)
  if(tick%(r.game?3:15))continue
- const msg='data: '+JSON.stringify({game:r.game,count:r.users.length,roles:r.game?undefined:r.users.map(u=>u.role)})+'\n\n'
+ const msg=snapshot(r)
  for(const a of r.users)if(a.stream&&!a.stream.writableNeedDrain)a.stream.write(msg)
  }
 }

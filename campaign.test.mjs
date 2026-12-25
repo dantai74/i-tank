@@ -137,3 +137,18 @@ test('solo and co-op can play through hazard cycles on every map',()=>{
   }
  }
 })
+test('room creation can be cancelled and each connection phase has a deadline',async()=>{
+ const el=()=>({style:{},classList:{remove(){}},children:[],replaceChildren(){this.children=[]},append(x){this.children.push(x)},getContext(){return {}}})
+ const nodes={},doc={querySelector:k=>nodes[k]??=el(),createElement:el,addEventListener(){}}
+ let now=0,timer,resolve,signal,closed=false
+ const js=readFileSync('i-tank.html','utf8').split('<script>')[1].split('</script>')[0]
+ const connect=new Function('document','window','location','requestAnimationFrame','setInterval','clearInterval','performance','fetch','EventSource',js+'\nreturn connect')(doc,{}, {hash:''},()=>{},fn=>timer=fn,()=>{}, {now:()=>now},(_,options)=>{signal=options.signal;return new Promise(r=>resolve=()=>r({ok:true,json:async()=>({code:'AB123',key:'k',id:0})}))},class{close(){closed=true}})
+ const menu=nodes['#menu']
+ const first=connect('create');menu.children[2].onclick();assert.ok(signal.aborted)
+ resolve();await first;assert.equal(menu.children[1].textContent,'i-TANK')
+ const second=connect('create');now=91000;timer();assert.ok(signal.aborted)
+ resolve();await second;assert.equal(menu.children[0].textContent,'SERVER TIMED OUT')
+ const third=connect('create');resolve();await third
+ assert.equal(menu.children[1].textContent,'CONNECTING')
+ now+=16000;timer();assert.ok(closed);assert.equal(menu.children[0].textContent,'LIVE CONNECTION TIMED OUT')
+})
