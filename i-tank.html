@@ -1,4 +1,9 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>i-Tank · Pocket Arcade</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#091423">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="i-Tank">
+
+
+<title>i-Tank · Pocket Arcade</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
 body{margin:0;background:radial-gradient(ellipse at center,#202c3b,#0b1019 74%);color:#edf2ed;font:bold 14px 'Courier New',monospace;display:grid;place-items:center;height:100dvh;overflow:hidden;touch-action:none}
 main{width:min(96vw,132vh,1160px);padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 header,footer,#console,aside{display:flex;align-items:center;justify-content:space-between}
@@ -68,14 +73,64 @@ em{pointer-events:none;will-change:transform;background:radial-gradient(circle a
  #console{row-gap:4dvh}
  header,footer{height:7dvh}
 }
+
+/* Touch surface and app chrome */
+*{-webkit-user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+html{background:#091423;overflow:hidden;overscroll-behavior:none}
+body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;touch-action:manipulation}
+button{-webkit-appearance:none;appearance:none;outline-offset:3px}
+button:focus:not(:focus-visible){outline:none}
+button svg{display:block;pointer-events:none}
+.tools{display:flex;gap:6px}
+.tools button{position:relative;display:grid;place-items:center;width:clamp(32px,7dvh,44px);aspect-ratio:1;border-radius:50%;padding:0;background:#172c42;border:1px solid #39556d;box-shadow:inset 0 1px #ffffff15,0 2px #07101d;color:#baedff}
+.tools svg{width:55%;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.tools button[aria-pressed=false]{color:#7893a7}
+.tools button[aria-pressed=false]::after{content:"";position:absolute;width:65%;height:2px;background:#ff9a84;transform:rotate(45deg);box-shadow:0 2px #15293e}
+#pause{color:#ffce56}
+#pause:disabled{opacity:.35;pointer-events:none}
+#fire svg{width:56%;color:#642c0b;filter:drop-shadow(0 2px #fff6)}
+#fire.down{transform:translateY(3px) scale(.94)}
+#pad b{font-size:0;width:14%;height:10%;background:currentColor;clip-path:polygon(0 100%,50% 0,100% 100%,50% 70%)}
+#pad b:nth-child(2){transform:rotate(90deg)}
+#pad b:nth-child(3){transform:rotate(180deg)}
+#pad b:nth-child(4){transform:rotate(270deg)}
+#menu{border-radius:6px;background:radial-gradient(ellipse,#071528fa 10%,#081627db 47%,#07152675);gap:clamp(6px,1.65dvh,16px)}
+#menu button,#menu input{width:min(72%,260px);min-width:0;height:clamp(34px,7.5dvh,54px);padding:0;border-radius:16px}
+#menu button{font:900 italic clamp(13px,min(3.8vw,3.7dvh),19px) system-ui,sans-serif;letter-spacing:.02em;background:linear-gradient(#3a759e,#22537e);border:1px solid #60a3d1;box-shadow:inset 0 2px #ffffff25,0 4px #102c49,0 7px 12px #05102288;text-shadow:0 1px #0d3656}
+#menu button:first-of-type{background:linear-gradient(#ffe875,#ffb424);border-color:#ffec93;box-shadow:inset 0 2px #fff6bd,0 4px #ae5718,0 7px 14px #050b1a99;text-shadow:0 1px #fff5}
+#menu button:active{transform:translateY(3px) scale(.97);filter:brightness(1.08)}
+#menu button[data-action="SOLO CAMPAIGN"]::before{content:"";display:inline-block;width:.8em;height:.88em;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%);vertical-align:-.04em;margin-right:.65em}
+#menu input{font-size:16px;letter-spacing:.18em;background:#071829;border:1px solid #5487ac}
+#menu:has(input){gap:7px}
+#menu:has(input) h1{font-size:clamp(23px,7dvh,50px)}
+#menu:has(input) :is(button,input){height:clamp(30px,6.5dvh,44px)}
+@media(pointer:coarse){aside small{display:none}#fire,#pad{touch-action:none}button:hover:not(:active){filter:none}}
+@media(orientation:portrait){
+ main{width:min(95vw,79dvh)}
+ #menu{gap:min(2.4vw,16px)}
+ #menu:has(input){gap:6px}
+ #menu:has(input) :is(button,input){height:min(10vw,44px)}
+ #menu:has(input) h1{font-size:8vw}
+ #mission{display:none}
+}
+@media(orientation:landscape) and (max-height:500px){
+ footer{padding-bottom:0}
+ article{width:min(62%,calc(107dvh - env(safe-area-inset-bottom) * 1.4))}
+ .tools button{width:32px}
+}
 </style></head>
 <body><main>
-<header><strong><i>▰</i> i-TANK</strong><span id="mission">01 / COPPER BASIN</span><div><button id="music" aria-label="Mute music">♫ ON</button> <button id="sound" aria-label="Toggle sound">SFX ON</button> <button id="pause" aria-label="Pause">Ⅱ</button></div></header>
+<header><strong><i>▰</i> i-TANK</strong><span id="mission">01 / COPPER BASIN</span><div class="tools">
+<button id="music" aria-label="Mute music" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="6" cy="17" rx="3" ry="2.5"/><ellipse cx="18" cy="15" rx="3" ry="2.5"/></svg></button>
+<button id="sound" aria-label="Mute effects" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3zM16 9q3 3 0 6M19 5q7 7 0 14"/></svg></button>
+<button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button>
+</div></header>
 <section id="console">
 <aside><small>MOVE</small><div id="pad"><b>▲</b><b>▶</b><b>▼</b><b>◀</b><em></em></div><small>WASD / ↑↓←→</small></aside>
 <article><canvas width="672" height="480"></canvas>
 <div id="menu"></div></article>
-<aside><small>CANNON</small><button id="fire">FIRE</button><small>HOLD / SPACE</small></aside>
+<aside><small>CANNON</small><button id="fire" aria-label="Hold to fire"><svg viewBox="0 0 48 48" aria-hidden="true"><g transform="rotate(40 24 24)" fill="currentColor"><path d="M16 28V17Q16 7 24 3Q32 7 32 17V28Z M16 30H32V34H16Z M17 37H20V43H17Z M22 37H26V47H22Z M28 37H31V43H28Z"/><path d="M20 21v-5l2-5" fill="none" stroke="#ffdb75" stroke-width="2.5"/></g></svg></button><small>HOLD / SPACE</small></aside>
 </section>
 <footer><span id="hp"></span><span id="core"></span><span id="enemy"></span><span id="score"></span></footer>
 </main><script>
@@ -208,6 +263,15 @@ function step(g,inputs,dt=1/60){
 }
 
 const $=s=>document.querySelector(s),screenCtx=$('canvas').getContext('2d'),menu=$('#menu'),pad=$('#pad'),fire=$('#fire')
+// Suppress browser gestures on the game surface, preserving native room-code editing.
+function guardGesture(e){
+ if(e.target.tagName!=='INPUT')e.preventDefault()
+}
+for(const event of ['selectstart','contextmenu','dragstart'])
+ document.addEventListener(event,guardGesture)
+document.addEventListener('touchstart',e=>{
+ if(e.target.closest?.('#pad,#fire,canvas'))e.preventDefault()
+},{passive:false})
 let g=create(),mode='home',id=0,input={d:-1,fire:false},room,events,seq=0,audio,on=true,last=0,acc=0
 const music=$('#music')
 let musicOn=true,scoreBuffer,source,offset=0,started=0
@@ -279,7 +343,7 @@ function syncMusic(){
  if(fanfare&&(!musicOn||mode!=='over'||document.hidden)){
   fanfare.stop();fanfare.disconnect();fanfare=null
  }
- music.textContent=musicOn?'♫ ON':'♫ OFF'
+ music.setAttribute?.('aria-pressed',String(musicOn))
  music.setAttribute?.('aria-label',musicOn?'Mute music':'Play music')
  if(!musicOn||mode!=='play'||document.hidden){
   if(source){
@@ -538,17 +602,19 @@ function render(){
  hud('#score',String(g.score).padStart(6,'0'))
 }
 function screen(title,sub,buttons){
+ $('#pause').disabled=mode!=='paused'
+ $('#pause').setAttribute?.('aria-label',mode==='paused'?'Resume':'Pause')
  menu.replaceChildren()
  for(let [tag,label] of [['small',sub],['h1',title],...buttons]){
  const el=document.createElement(typeof tag=='function'?'button':tag)
- if(typeof tag=='function')el.onclick=tag
+ if(typeof tag=='function'){el.onclick=tag;el.setAttribute?.('data-action',label)}
  el.textContent=label;menu.append(el)}
 }
 function reset(){owners.clear();predicted=null;steeringHistory=[];pad.setAttribute?.('data-dir',-1);input={d:-1,fire:false};fire.classList.remove('down');$('em').style.transform=''}
-function play(){if(mode!=='paused')explosions.clear();reset();mode='play';syncMusic();menu.replaceChildren();last=performance.now();acc=0}
+function play(){$('#pause').disabled=false;$('#pause').setAttribute?.('aria-label','Pause');if(mode!=='paused')explosions.clear();reset();mode='play';syncMusic();menu.replaceChildren();last=performance.now();acc=0}
 function home(){
  events?.close();events=room=null;id=0;mode='home';syncMusic();g=create()
- screen('i-TANK','POCKET ARCADE  /  VOL. 01',[[play,'▶  SOLO CAMPAIGN'],[multi,'MULTIPLAYER'],['small','DEFEND THE CORE • V0.1']])
+ screen('i-TANK','POCKET ARCADE  /  VOL. 01',[[play,'SOLO CAMPAIGN'],[multi,'MULTIPLAYER'],['small','DEFEND THE CORE • V0.1']])
 }
 function pause(){
  if(mode=='paused')return play()
@@ -556,10 +622,15 @@ function pause(){
  reset();send();mode='paused';syncMusic();screen(room?'ONLINE':'PAUSED',room?'MATCH CONTINUES':'MISSION HOLD',[[play,'RESUME'],[home,'EXIT TO MENU']])
 }
 $('#pause').onclick=pause
-$('#sound').onclick=e=>{on=!on;e.target.textContent='SFX '+(on?'ON':'OFF');beep()}
+$('#sound').onclick=()=>{
+ on=!on
+ $('#sound').setAttribute?.('aria-pressed',String(on))
+ $('#sound').setAttribute?.('aria-label',on?'Mute effects':'Enable effects')
+ updateTracks();beep()
+}
 function multi(){
  screen('CO-OP','2–4 PLAYERS',[[()=>connect('create'),'CREATE ROOM'],[()=>connect('join',$('input').value.trim().toUpperCase()),'JOIN ROOM'],[home,'BACK']])
- let field=document.createElement('input');field.placeholder='ROOM CODE';field.maxLength=5;menu.children[3].before(field)
+ let field=document.createElement('input');field.placeholder='ROOM CODE';field.autocomplete='off';field.spellcheck=false;field.setAttribute('aria-label','Room code');field.maxLength=5;menu.children[3].before(field)
 }
 async function api(path,data={}){
  let r=await fetch(window.SERVER+'/api/'+path+'?'+new URLSearchParams(data),{method:'POST'})

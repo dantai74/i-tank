@@ -246,3 +246,29 @@ test('multiplayer shows steering before a reply, then reconciles with the server
  client.server.respawn=1
  assert.equal(client.sync(),null)
 })
+test('game gestures prevent selection and callouts but keep room codes editable',()=>{
+ const handlers={},nodes={}
+ const doc={querySelector:k=>nodes[k]??={style:{},classList:{remove(){}},getContext(){},replaceChildren(){},append(){}},createElement:()=>({}),addEventListener(name,fn){handlers[name]=fn}}
+ const js=readFileSync('i-tank.html','utf8').split('<script>')[1].split('</script>')[0]
+ new Function('document','window','location','requestAnimationFrame','setInterval',js)(doc,{}, {hash:''},()=>{},()=>{})
+ for(const name of ['selectstart','contextmenu','dragstart','touchstart']){
+  for(const tagName of ['INPUT','CANVAS']){
+   let blocked=false
+   handlers[name]({target:{tagName,closest:()=>tagName==='CANVAS'},preventDefault(){blocked=true}})
+   assert.equal(blocked,tagName==='CANVAS')
+  }
+ }
+})
+test('app manifest and launcher icons are available from the game server',async()=>{
+ async function asset(url){
+  let data
+  await handler({url,method:'GET'},{setHeader(){},end(b){data=b}})
+  return data
+ }
+ const manifest=JSON.parse(await asset('/manifest.webmanifest'))
+ assert.equal(manifest.display,'standalone')
+ for(const icon of [...manifest.icons,{src:'tank-180.png',sizes:'180x180'}]){
+  const png=await asset('/'+icon.src)
+  assert.equal(png.readUInt32BE(16)+'x'+png.readUInt32BE(20),icon.sizes)
+ }
+})

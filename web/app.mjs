@@ -1,5 +1,14 @@
 import {create,step,drive,colors,names,items} from './game.mjs'
 const $=s=>document.querySelector(s),screenCtx=$('canvas').getContext('2d'),menu=$('#menu'),pad=$('#pad'),fire=$('#fire')
+// Suppress browser gestures on the game surface, preserving native room-code editing.
+function guardGesture(e){
+ if(e.target.tagName!=='INPUT')e.preventDefault()
+}
+for(const event of ['selectstart','contextmenu','dragstart'])
+ document.addEventListener(event,guardGesture)
+document.addEventListener('touchstart',e=>{
+ if(e.target.closest?.('#pad,#fire,canvas'))e.preventDefault()
+},{passive:false})
 let g=create(),mode='home',id=0,input={d:-1,fire:false},room,events,seq=0,audio,on=true,last=0,acc=0
 const music=$('#music')
 let musicOn=true,scoreBuffer,source,offset=0,started=0
@@ -71,7 +80,7 @@ function syncMusic(){
  if(fanfare&&(!musicOn||mode!=='over'||document.hidden)){
   fanfare.stop();fanfare.disconnect();fanfare=null
  }
- music.textContent=musicOn?'♫ ON':'♫ OFF'
+ music.setAttribute?.('aria-pressed',String(musicOn))
  music.setAttribute?.('aria-label',musicOn?'Mute music':'Play music')
  if(!musicOn||mode!=='play'||document.hidden){
   if(source){
@@ -330,17 +339,19 @@ function render(){
  hud('#score',String(g.score).padStart(6,'0'))
 }
 function screen(title,sub,buttons){
+ $('#pause').disabled=mode!=='paused'
+ $('#pause').setAttribute?.('aria-label',mode==='paused'?'Resume':'Pause')
  menu.replaceChildren()
  for(let [tag,label] of [['small',sub],['h1',title],...buttons]){
  const el=document.createElement(typeof tag=='function'?'button':tag)
- if(typeof tag=='function')el.onclick=tag
+ if(typeof tag=='function'){el.onclick=tag;el.setAttribute?.('data-action',label)}
  el.textContent=label;menu.append(el)}
 }
 function reset(){owners.clear();predicted=null;steeringHistory=[];pad.setAttribute?.('data-dir',-1);input={d:-1,fire:false};fire.classList.remove('down');$('em').style.transform=''}
-function play(){if(mode!=='paused')explosions.clear();reset();mode='play';syncMusic();menu.replaceChildren();last=performance.now();acc=0}
+function play(){$('#pause').disabled=false;$('#pause').setAttribute?.('aria-label','Pause');if(mode!=='paused')explosions.clear();reset();mode='play';syncMusic();menu.replaceChildren();last=performance.now();acc=0}
 function home(){
  events?.close();events=room=null;id=0;mode='home';syncMusic();g=create()
- screen('i-TANK','POCKET ARCADE  /  VOL. 01',[[play,'▶  SOLO CAMPAIGN'],[multi,'MULTIPLAYER'],['small','DEFEND THE CORE • V0.1']])
+ screen('i-TANK','POCKET ARCADE  /  VOL. 01',[[play,'SOLO CAMPAIGN'],[multi,'MULTIPLAYER'],['small','DEFEND THE CORE • V0.1']])
 }
 function pause(){
  if(mode=='paused')return play()
@@ -348,10 +359,15 @@ function pause(){
  reset();send();mode='paused';syncMusic();screen(room?'ONLINE':'PAUSED',room?'MATCH CONTINUES':'MISSION HOLD',[[play,'RESUME'],[home,'EXIT TO MENU']])
 }
 $('#pause').onclick=pause
-$('#sound').onclick=e=>{on=!on;e.target.textContent='SFX '+(on?'ON':'OFF');beep()}
+$('#sound').onclick=()=>{
+ on=!on
+ $('#sound').setAttribute?.('aria-pressed',String(on))
+ $('#sound').setAttribute?.('aria-label',on?'Mute effects':'Enable effects')
+ updateTracks();beep()
+}
 function multi(){
  screen('CO-OP','2–4 PLAYERS',[[()=>connect('create'),'CREATE ROOM'],[()=>connect('join',$('input').value.trim().toUpperCase()),'JOIN ROOM'],[home,'BACK']])
- let field=document.createElement('input');field.placeholder='ROOM CODE';field.maxLength=5;menu.children[3].before(field)
+ let field=document.createElement('input');field.placeholder='ROOM CODE';field.autocomplete='off';field.spellcheck=false;field.setAttribute('aria-label','Room code');field.maxLength=5;menu.children[3].before(field)
 }
 async function api(path,data={}){
  let r=await fetch(window.SERVER+'/api/'+path+'?'+new URLSearchParams(data),{method:'POST'})
