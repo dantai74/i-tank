@@ -1,7 +1,7 @@
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 import {randomUUID} from 'node:crypto'
-import {create,step} from './web/game.mjs'
+import {create,step,finalStage,nextMission} from './web/game.mjs'
 const rooms=new Map()
 export async function handler(req,res){
  const url=new URL(req.url,'http://localhost'),q=url.searchParams,path=url.pathname
@@ -18,7 +18,7 @@ export async function handler(req,res){
  if(!r)return send('Room unavailable',404)
  if(req.method=='POST'&&['/api/create','/api/join'].includes(path)){
  if(r.game||r.users.length>=4)return send('Match started or room full',409)
- const key=randomUUID(),id=r.users.length;r.users.push({key,last:Date.now()});return send({id,key,code})}
+ const key=randomUUID(),id=r.users.length;r.users.push({key,role:[0,1,2,3].includes(+q.get('role'))?+q.get('role'):0,last:Date.now()});return send({id,key,code})}
  let a=r.users.find(x=>x.key===q.get('key'))
  if(!a)return send('Session expired',403)
  r.last=Date.now()
@@ -26,12 +26,30 @@ export async function handler(req,res){
  res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache','X-Accel-Buffering':'no'})
  a.stream?.end();a.stream=res;res.on('close',()=>{if(a.stream===res)a.stream=null});return}
  if(req.method!='POST')return send('Invalid',400)
+ if(path==='/api/role'&&!r.game&&[0,1,2,3].includes(+q.get('role')))a.role=+q.get('role')
  if(path=='/api/start'&&a===r.users[0]&&r.game?.status!='play'){
- let next=r.game?.status=='won'&&r.game.level<2
- r.game=create(r.users.length,next?r.game.level+1:0,next?r.game.score:0)}
+ if(r.game?.status==='won'&&r.game.level<finalStage)return send('Pick an upgrade',409)
+ r.game=create(r.users.length)
+ r.game.players.forEach((p,i)=>p.role=r.users[i].role)
+ }
+ if(path==='/api/pick'){
+  const i=r.users.indexOf(a),k=+q.get('pick')
+  if(r.game?.status!=='won'||r.game.level!==+q.get('level')||!r.game.offers?.[i].includes(k))return send('Invalid upgrade',409)
+  r.game.picks[i]=k
+ }
+ if(path==='/api/ability'&&r.game?.status==='play'){
+  if(q.get('kind')==='ult')a.ult=true
+  else a.skill=true
+  a.last=Date.now()
+ }
  if(path=='/api/input'&&+q.get('seq')>(a.seq||0)){
  Object.assign(a,{seq:+q.get('seq'),d:Math.floor(+q.get('d')),fire:q.get('f')=='1',last:Date.now()})}
  send(true)
+}
+export function advanceDraft(game){
+ if(game.status!=='won'||!game.offers)return game
+ game.wait=(game.wait??25)-1/60
+ return game.wait<=0||game.picks.every(k=>k>=0)?nextMission(game):game
 }
 let tick=0
 export function advance(){
@@ -39,8 +57,10 @@ export function advance(){
  for(const [code,r] of rooms){
  if(Date.now()-r.last>120000){rooms.delete(code);r.users.forEach(u=>u.stream?.end());continue}
  if(r.game)step(r.game,r.users.map(a=>Date.now()-a.last<500?a:{}))
+ for(const u of r.users){u.skill=false;u.ult=false}
+ if(r.game)r.game=advanceDraft(r.game)
  if(tick%(r.game?3:15))continue
- const msg='data: '+JSON.stringify({game:r.game,count:r.users.length})+'\n\n'
+ const msg='data: '+JSON.stringify({game:r.game,count:r.users.length,roles:r.game?undefined:r.users.map(u=>u.role)})+'\n\n'
  for(const a of r.users)if(a.stream&&!a.stream.writableNeedDrain)a.stream.write(msg)
  }
 }

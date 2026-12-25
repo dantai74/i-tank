@@ -1,0 +1,139 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {create,step,draft,nextMission,finalStage,drive} from './web/game.mjs'
+import {handler,advance,advanceDraft} from './server.mjs'
+import {readFileSync} from 'node:fs'
+function arena(n=1,l=0){
+ const g=create(n,l);g.spawn=100;return g
+}
+function target(x,y,hp=1){return {x,y,hp,d:2,type:0,cd:99,turn:99}}
+function hit(g,t){g.shots.push({x:t.x,y:t.y,owner:0,d:0,bot:false});step(g,[])}
+test('all 20 stages generate, individual choices stack and boss rewards carry',()=>{
+ let g=create(4)
+ for(let l=0;l<=finalStage;l++){
+  assert.equal(g.level,l)
+  assert.ok(g.map.every(row=>row.length===21))
+  assert.equal(g.bossIndex!=null,l%5===4)
+  assert.equal(g.players[0].mods.reduce((n,v)=>n+v,0),l)
+  if(l&&l%5===0)assert.equal(g.players[0].charge,100)
+  g.status='won';draft(g)
+  if(l===finalStage){assert.equal(g.offers,undefined);break}
+  for(let i=0;i<4;i++){
+   assert.equal(new Set(g.offers[i]).size,3)
+   g.picks[i]=g.offers[i][i%3]
+  }
+  const next=nextMission(g)
+  for(let i=0;i<4;i++)assert.equal(next.players[i].mods[g.picks[i]],g.players[i].mods[g.picks[i]]+1)
+  g=next
+ }
+})
+test('class effects, cooldowns and Nova',()=>{
+ const g=arena(4)
+ g.players[3].hp=2
+ step(g,g.players.map(()=>({skill:true})))
+ assert.ok(g.players[0].rapid>5)
+ assert.ok(g.players[1].dome>6)
+ assert.equal(g.turrets.length,1)
+ assert.equal(g.players[3].hp,3)
+ step(g,g.players.map(()=>({skill:true})))
+ assert.equal(g.turrets.length,1)
+ assert.equal(g.players[3].hp,3)
+ g.players[0].charge=100;g.enemies.push(target(1,1))
+ step(g,[{ult:true}]);assert.equal(g.enemies.length,0)
+ assert.ok(g.players[0].charge<100)
+})
+test('upgrades enhance shells, bounce, chain, heal, deploy a drone and detonate',()=>{
+ const g=arena(),p=g.players[0]
+ p.mods[0]=1;step(g,[{fire:true}]);assert.equal(g.shots.length,3)
+ g.shots=[{x:2.9,y:1.5,d:1,owner:0,bounces:1}]
+ g.map[1][3]='#';step(g,[]);assert.equal(g.shots[0].bounces,0)
+ step(g,[]);assert.ok(g.shots[0].x<2.9)
+ g.shots=[];p.mods[2]=1;p.mods[3]=1;p.siphon=4
+ g.enemies.push(target(4.5,1.5),target(6.5,1.5));hit(g,g.enemies[0])
+ assert.equal(g.enemies.length,0);assert.equal(p.hp,4)
+ p.mods[2]=0;p.mods[5]=1
+ g.enemies.push(target(5.5,1.5),target(6.5,1.5));hit(g,g.enemies[0])
+ assert.equal(g.enemies.length,0)
+ p.mods[4]=1;g.enemies.push(target(6,12));step(g,[])
+ assert.ok(p.drone);assert.ok(g.shots.some(s=>s.owner===0))
+ p.shield=0;g.shots=[{bot:true,x:p.x,y:p.y,d:2}];step(g,[])
+ for(let i=0;i<61;i++)step(g,[])
+ assert.equal(p.mods[4],1);assert.equal(p.mods[0],1)
+})
+test('each boss warns, attacks and can be defeated',()=>{
+ for(const l of [4,9,14,19]){
+  const g=arena(1,l),b=g.enemies[0]
+  b.cd=.02;step(g,[]);assert.ok(b.warning);step(g,[])
+  if(l===4)assert.ok(b.rush)
+  else if(l===9)assert.ok(g.shots[0].homing)
+  else assert.equal(g.shots.length,l===14?8:3)
+  g.shots=[];b.hp=1;hit(g,b)
+  assert.equal(g.status,'won');assert.equal(g.score,2000)
+ }
+})
+test('ice, barrels, weather, lava, train and supply drops',()=>{
+ const g=arena(1,1),a=g.players[0]
+ a.x=6.5;a.y=9.5;g.map[9][6]='I';drive(g,a,1);const x=a.x;drive(g,a,-1)
+ assert.ok(a.x>x)
+ g.enemies.push(target(5,4));hit(g,{x:4.5,y:4.5})
+ assert.equal(g.map[4][4],' ');assert.equal(g.enemies.length,0)
+ g.time=8;step(g,[]);assert.ok(g.supply);g.time=11;step(g,[]);assert.equal(g.drops.length,1)
+ const lava=arena(1,3);lava.players[0].shield=0;lava.time=2;step(lava,[])
+ assert.ok(lava.vent);lava.time=5;step(lava,[]);assert.equal(lava.players[0].hp,2)
+ const rail=arena(1,2);rail.time=8;step(rail,[]);assert.ok(rail.train.warn)
+ rail.time=10;step(rail,[]);assert.ok(!rail.train.warn)
+ assert.ok(create(1,5).night&&create(1,7).sand)
+})
+test('server applies per-player class and ability choices',async()=>{
+ async function call(path,params={},method='POST'){
+  let result
+  await handler({method,url:'/api/'+path+'?'+new URLSearchParams(params)},{setHeader(){},writeHead(){},end(s){result=JSON.parse(s)},write(s){result=JSON.parse(s.slice(6))},on(){}})
+  return ()=>result
+ }
+ const {key,code:room}=(await call('create',{role:2}))()
+ const guest=(await call('join',{room,role:0}))()
+ await call('role',{room,key:guest.key,role:1})
+ const state=await call('events',{room,key},'GET')
+ await call('start',{room,key})
+ await call('ability',{room,key,kind:'skill'})
+ await call('ability',{room,key:guest.key,kind:'skill'})
+ for(let i=0;i<4;i++)advance()
+ assert.equal(state().game.turrets.length,1)
+ assert.ok(state().game.players[1].dome>6)
+})
+test('offline game renders all arenas, class menu and upgrade selection',()=>{
+ const el=()=>({style:{},classList:{remove(){}},children:[],replaceChildren(){this.children=[]},append(x){this.children.push(x)},getContext(){return new Proxy({},{get:()=>()=>{}})}})
+ const nodes={},doc={querySelector:k=>nodes[k]??=el(),createElement:el,addEventListener(){}}
+ const js=readFileSync('i-tank.html','utf8').split('<script>')[1].split('</script>')[0]
+ const run=new Function('document','window','location','requestAnimationFrame','setInterval',js+`
+ return {preview(l){g=create(4,l);g.time=10;step(g,[]);render()},win(){g=create();g.status='won';showDraft()},state(){return g}}
+ `)(doc,{}, {hash:''},()=>{},()=>{})
+ const menu=nodes['#menu'];menu.children[4].onclick();menu.children[4].onclick()
+ assert.equal(run.state().players[0].role,2)
+ for(let i=0;i<20;i++)run.preview(i)
+ run.win();menu.children[2].onclick();assert.equal(run.state().level,1)
+})
+test('co-op waits for everyone or defaults missing picks after 25 seconds',()=>{
+ for(const timeout of [false,true]){
+  const g=arena(2);g.status='won';draft(g)
+  g.picks[0]=g.offers[0][2]
+  assert.equal(advanceDraft(g),g)
+  if(timeout)for(let i=0;i<1498;i++)assert.equal(advanceDraft(g),g)
+  else g.picks[1]=g.offers[1][1]
+  let next=advanceDraft(g)
+  if(timeout&&next===g)next=advanceDraft(g)
+  assert.equal(next.level,1)
+  assert.equal(next.players[0].mods[g.picks[0]],1)
+  assert.equal(next.players[1].mods[g.offers[1][timeout?0:1]],1)
+ }
+})
+test('solo and co-op can play through hazard cycles on every map',()=>{
+ for(let level=0;level<=finalStage;level++)for(const n of [1,4]){
+  const g=create(n,level)
+  for(const a of g.players){a.shield=100;a.mods.fill(1)}
+  for(let i=0;i<960&&g.status==='play';i++){
+   step(g,g.players.map((p,j)=>({d:(Math.floor(i/60)+j)%4,fire:true,skill:i===0,ult:p.charge>=100})))
+   for(const t of [...g.players,...g.enemies,...g.shots])assert.ok(Number.isFinite(t.x+t.y))
+  }
+ }
+})

@@ -114,3 +114,27 @@ button svg{display:block;pointer-events:none}
  article{width:min(62%,calc(107dvh - env(safe-area-inset-bottom) * 1.4))}
  .tools button{width:32px}
 }
+
+/* Keep both abilities within reach of the firing thumb. */
+.specials{display:flex;gap:5px;justify-content:center;width:100%}
+.specials button{width:48%;max-width:76px;min-height:42px;padding:0;border-radius:15px;background:linear-gradient(#6ff5dd,#2db4aa);color:#062631;font:bold clamp(10px,1.45vw,14px) system-ui;border:1px solid #c8fff3;box-shadow:0 3px #126a76}
+#ult{background:linear-gradient(#e5baff,#9567e9);box-shadow:0 3px #583797;border-color:#eedaff}
+.specials button:disabled,#ult:disabled{background:#20334b;color:#849eb5;border-color:#465774;box-shadow:none}
+.actions{gap:max(21px,3.5dvh)}
+#menu:has(button:nth-of-type(3)) h1{font-size:min(8vw,8dvh)}
+#menu:has(button:nth-of-type(3)){gap:clamp(5px,1.7dvh,13px)}
+#menu button:has(span){width:min(92%,410px);height:clamp(42px,12dvh,72px);font-size:clamp(13px,3.8dvh,19px)}
+#menu button span{display:block;font:500 clamp(10px,2.8dvh,14px) system-ui;letter-spacing:0}
+#menu button[data-action^="CLASS"]{font-size:13px;background:#122942;color:#96deff}
+@media(orientation:portrait){
+ #menu:has(button:nth-of-type(3)){gap:1.7vw}
+ #menu:has(button:nth-of-type(3)) button{height:min(11vw,55px)}
+ #menu button:has(span){font-size:14px}
+ #menu button span{font-size:clamp(9px,2.65vw,13px)}
+ #console{row-gap:2dvh}
+ .actions{flex-direction:column-reverse}
+}
+@media(orientation:landscape) and (max-height:500px){
+ .actions{transform:translateY(0)}
+ .specials button{font-size:clamp(9px,1.4vw,12px)}
+}
