@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {create,step} from './web/game.mjs'
+import {create,step,drive} from './web/game.mjs'
 import {handler,advance} from './server.mjs'
 import {readFileSync} from 'node:fs'
 test('movement, firing and destructible wall',()=>{
@@ -63,6 +63,19 @@ test('offline build opens, draws and starts solo',()=>{
  nodes['#fire'].onlostpointercapture()
  assert.equal(state().input.d,0)
  assert.equal(state().input.fire,false)
+ const pad=nodes['#pad']
+ pad.onpointermove({pointerId:1,clientX:80,clientY:21})
+ assert.equal(state().input.d,0)
+ pad.onpointermove({pointerId:1,clientX:85,clientY:45})
+ assert.equal(state().input.d,1)
+ pad.onpointercancel({pointerId:3})
+ assert.equal(state().input.d,1)
+ pad.onpointercancel({pointerId:1})
+ assert.equal(state().input.d,-1)
+ pad.onpointerdown({pointerId:4,clientX:44,clientY:50})
+ assert.equal(state().input.d,3)
+ pad.onpointerup({pointerId:4})
+ assert.equal(state().input.d,-1)
 })
 test('opposing shells intercept once, friendly and parallel shots survive',()=>{
  const g=create();g.spawn=100
@@ -208,4 +221,28 @@ test('Pages uses Render for multiplayer while local and Render clients use their
  for(const hostname of ['localhost','192.168.1.10','i-tank.onrender.com']){
   assert.equal(configure({},{hostname}),'')
  }
+})
+test('corner assist aligns an off-center tank without crossing a blocked lane',()=>{
+ const g=create(),a=g.players[0]
+ a.x=7.91;a.y=12.4;g.map[11][8]='B'
+ drive(g,a,0)
+ assert.equal(a.x,7.5);assert.ok(a.y<12.4)
+ g.map[11][7]='B'
+ const y=a.y;drive(g,a,0)
+ assert.equal(a.y,y)
+})
+test('multiplayer shows steering before a reply, then reconciles with the server',()=>{
+ const nodes={},doc={querySelector:k=>nodes[k]??={style:{},classList:{remove(){}},getContext(){},replaceChildren(){},append(){}},createElement:()=>({}),addEventListener(){}}
+ const js=readFileSync('i-tank.html','utf8').split('<script>')[1].split('</script>')[0]
+ const client=new Function('document','window','location','requestAnimationFrame','setInterval',js+`
+ play();room={};reconcile()
+ return {move(d){input.d=d;predict();return predicted},server:g.players[0],sync(){reconcile();return predicted}}
+ `)(doc,{}, {hash:''},()=>{},()=>{})
+ assert.ok(client.move(0).y<13.5)
+ assert.equal(client.server.y,13.5)
+ assert.equal(client.move(-1).moving,false)
+ client.server.x=3.5
+ assert.equal(client.sync().x,3.5)
+ client.server.respawn=1
+ assert.equal(client.sync(),null)
 })
