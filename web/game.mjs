@@ -1,5 +1,10 @@
 export const colors=['#ffcd42','#52ceff','#d99bff','#8df588'],items=['SHIELD','RAPID','EMP','REPAIR','POWER','CORE SHIELD']
 const dirs=[[0,-1],[1,0],[0,1],[-1,0]],solid='#Bb~CX',near=(a,b,r)=>Math.abs(a.x-b.x)<r&&Math.abs(a.y-b.y)<r
+const enemyHP=[1,1,2,3,4]
+export function armorColor(a){
+ if(a.type<2)return a.type===0?'#ff5251':'#ff8050'
+ return ['','#ff344e','#ff8e37','#ffe269','#bcdcff'][a.hp]
+}
 export function create(n=1,level=0,score=0){
  const map=Array.from({length:15},(_,y)=>Array.from({length:21},(_,x)=>{
  let i=Math.min(x,20-x)
@@ -11,7 +16,7 @@ export function create(n=1,level=0,score=0){
  ][level%3][y-2][i]
  }))
  map[13].splice(9,3,'B','B','B');map[14].splice(9,3,'B','C','B')
- return setup({map,level,score,players:Array.from({length:n},(_,id)=>tank(id)),enemies:[],shots:[],fx:[],drops:[],remaining:6+Math.min(level,6)*2+(n-1)*3,maxEnemies:n+1+Math.min(3,level),coreShield:0,spawn:0,time:0,core:4,status:'play',kills:0})
+ return setup({map,level,score,players:Array.from({length:n},(_,id)=>tank(id)),enemies:[],shots:[],fx:[],drops:[],remaining:6+Math.min(level,6)*2+(n-1)*3,maxEnemies:n+1+Math.min(3,level),coreShield:0,spawn:0,time:0,core:4,status:'play',kills:0,spawned:0})
 }
 function tank(id){return {id,role:id,mods:[0,0,0,0,0,0],ready:0,charge:0,siphon:0,x:[7.5,13.5,4.5,16.5][id],y:13.5,d:0,hp:3,respawn:0,moving:false,shield:3,cd:0,rapid:0,power:0}}
 export function drive(g,a,d,dt=1/60,all=[...g.players,...g.enemies]){
@@ -24,8 +29,9 @@ export function drive(g,a,d,dt=1/60,all=[...g.players,...g.enemies]){
  }
  if(d>=0&&dirs[d]){
  a.d=d
- let [dx,dy]=dirs[d],s=dt*(bot?[1.5,2.1,1.1][a.type]:4.85),b={x:a.x+dx*s,y:a.y+dy*s}
- const free=()=>![.38,-.38].some(i=>[.38,-.38].some(j=>solid.includes(cell(b.x+i,b.y+j))))&&!all.some(t=>t!==a&&(bot||t.id!==a.id)&&t.hp&&!t.respawn&&near(t,b,.79)&&!near(t,a,.79))
+ let [dx,dy]=dirs[d],s=dt*(bot?[1.5,2.1,1.1,1,.85][a.type]:4.85),b={x:a.x+dx*s,y:a.y+dy*s}
+ const radius=a.type===4?.47:a.type===3?.43:.38
+ const free=()=>![radius,-radius].some(i=>[radius,-radius].some(j=>solid.includes(cell(b.x+i,b.y+j))))&&!all.some(t=>t!==a&&(bot||t.id!==a.id)&&t.hp&&!t.respawn&&near(t,b,.79)&&!near(t,a,.79))
  if(!free()){
  let k=dx?'y':'x',v=Math.floor(b[k])+.5-b[k]
  if(Math.abs(v)<(bot?.34:.47))b[k]+=v
@@ -42,8 +48,12 @@ export function step(g,inputs,dt=1/60){
  g.fx=g.fx.filter(f=>(f.t-=dt)>0)
  if((g.spawn-=dt)<=0&&g.remaining&&g.enemies.length<g.maxEnemies){
  let x=[10.5,1.5,19.5][g.remaining%3],type=g.remaining%3
+ // Keep the first encounter light. Later waves mix in heavier hulls.
+ const wave=g.level===0?[0,1,2,0,1,3]:g.level<4?[0,2,1,3,0,4,1,2]:[2,1,3,4,0,3,1,4]
+ type=wave[g.spawned%wave.length]
  if(!all.some(a=>near(a,{x,y:.5},1))){
- g.enemies.push({x,y:.5,d:2,hp:type==2?2:1,type,cd:1.6,turn:1.5});g.remaining--;g.spawn=g.level===0&&g.players.length===1?3:2.1
+ g.spawned++
+ g.enemies.push({x,y:.5,d:2,hp:enemyHP[type],max:enemyHP[type],type,cd:1.6,turn:1.5});g.remaining--;g.spawn=g.level===0&&g.players.length===1?3:2.1
  }}
  for(const a of all){
  if(a.hp<=0)continue
@@ -66,6 +76,8 @@ export function step(g,inputs,dt=1/60){
  a.shield-=dt;a.rapid-=dt;a.power-=dt
  g.drops=g.drops.filter(p=>{
  if(!near(a,p,.8))return true
+ if(p.mod!=null)a.mods[p.mod]=1
+ a.pickup={at:g.time,label:p.mod!=null?upgrades[p.mod]:items[p.k]||'NOVA',special:p.mod!=null}
  if(p.k==0)a.shield=8
  if(p.k==1)a.rapid=9
  if(p.k==2)g.freeze=g.time+5
@@ -126,7 +138,7 @@ export function step(g,inputs,dt=1/60){
  else if(c=='b'||c=='#'&&p.strong&&p.x>=0&&p.x<21&&p.y>=0&&p.y<15)g.map[Math.floor(p.y)][Math.floor(p.x)]=' '
  if(c=='C'&&p.bot&&g.time>=g.coreShield)g.core=Math.max(0,g.core-1)
  burst(p,'#ff9742');return false}
- let a=(p.bot?g.players:g.enemies).find(t=>t.hp>0&&!t.respawn&&near(t,p,t.boss?1.18:.44))
+ let a=(p.bot?g.players:g.enemies).find(t=>t.hp>0&&!t.respawn&&near(t,p,t.boss?1.18:t.type===4?.59:t.type===3?.51:.44))
  if(!a)return true
  burst(a,'#ffb642')
  strike(g,a,p.strong?2:1,p.owner)
@@ -144,18 +156,11 @@ export function step(g,inputs,dt=1/60){
  return false})
  g.enemies=g.enemies.filter(a=>a.hp)
  if(!g.core||!g.players.some(a=>a.hp))g.status='lost'
- else if(!g.remaining&&!g.enemies.length){g.status='won';draft(g)}
+ else if(!g.remaining&&!g.enemies.length){g.status='won'}
 }
 export const roles=['Assault','Guardian','Engineer','Medic']
 export const skills=['Frenzy','Dome','Turret','Repair']
-export const upgrades=[
- ['Triple shot','Two extra shells · tighter spread at higher ranks'],
- ['Ricochet','One more steel bounce per rank'],
- ['Chain lightning','Arc to another target per rank'],
- ['Vampire','Heal every 5 kills · fewer at higher ranks'],
- ['Drone','Companion fires faster with each rank'],
- ['Explosive shells','Bigger blast radius per rank']
-]
+export const upgrades=['TRIPLE SHOT','RICOCHET','CHAIN LIGHTNING','VAMPIRE','DRONE','EXPLOSIVE SHELLS']
 export const bosses=['Juggernaut','Spider','Fortress','Phantom']
 export const zones=['Copper Basin','River Relay','Pine Divide','Ember Pass','Iron Gate','Night Watch','Glacier Bay','Dust Bowl','Cinder Rail','Silk Foundry','Polar Drift','Black Forest','Sunken Yard','Magma Run','Citadel','Midnight Line','Whiteout','Ash Canyon','Last Crossing','Ghost Station']
 export const finalStage=zones.length-1
@@ -186,21 +191,11 @@ function setup(g){
  }
  return g
 }
-export function draft(g){
- if(g.status!=='won'||g.level===finalStage||g.offers)return
- g.offers=g.players.map(()=>{
-  const pool=upgrades.map((_,i)=>i)
-  return Array.from({length:3},()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0])
- })
- g.picks=g.players.map(()=>-1)
-}
 export function nextMission(g){
  const next=create(g.players.length,g.level+1,g.score)
  next.players.forEach((a,i)=>{
-  const prev=g.players[i],k=g.picks[i]<0?g.offers[i][0]:g.picks[i]
-  a.role=prev.role;a.mods=[...prev.mods];a.mods[k]++
-  a.charge=prev.charge;a.siphon=prev.siphon
-  if(g.bossIndex!=null){a.hp++;a.charge=100}
+  a.role=g.players[i].role
+  a.charge=g.players[i].charge
  })
  return next
 }
@@ -226,6 +221,9 @@ function strike(g,a,amount,owner){
   if(p.hp&&p.mods[3]&&++p.siphon>=Math.max(2,6-p.mods[3])){p.hp=Math.min(5,p.hp+1);p.siphon=0}
  }
  g.fx.push({x:a.x,y:a.y,t:.46,enemy:true,explosion:'enemy'+g.kills,at:g.time})
+ if(!a.boss&&g.level>0&&g.kills===3){
+  g.drops.push({x:a.x,y:a.y,mod:Math.floor(Math.random()*upgrades.length)})
+ }
  if(g.kills%2===0)g.drops.push({x:a.x,y:a.y,k:[5,1,0,3,2,4][(g.kills/2-1+g.level*2)%items.length]})
 }
 function blastArea(g,p,r,owner,skip){

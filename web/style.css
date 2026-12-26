@@ -138,3 +138,63 @@ button svg{display:block;pointer-events:none}
  .actions{transform:translateY(0)}
  .specials button{font-size:clamp(9px,1.4vw,12px)}
 }
+
+/* Pocket Arcade */
+[hidden]{display:none!important}
+#hangar,#flight{font-family:system-ui,-apple-system,sans-serif}
+#hangar{width:min(92vw,860px,203dvh);padding:12px 0}
+.arcBrand{display:flex;align-items:center;gap:.6em;color:#98e8ff;font:800 12px monospace;letter-spacing:.2em}
+.arcBrand span{font-size:24px;color:#ffce42}
+#hangar h2{font-size:clamp(26px,min(5vw,7dvh),54px);letter-spacing:-.055em;margin:.15em 0 .65em}
+.games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,3vw,28px)}
+.cabinet{display:flex;flex-direction:column;text-align:left;overflow:hidden;border-radius:22px;background:linear-gradient(135deg,#233950,#142237);box-shadow:0 10px 28px #030e2066,inset 0 1px #d4f4ff24;border:1px solid #496078;padding:0 0 clamp(10px,2dvh,21px)}
+.cart{display:block;width:100%;aspect-ratio:2;height:auto;pointer-events:none;border-radius:0}
+.gameName,.details{width:100%;padding:0 6%}
+.gameName{display:flex;align-items:center;justify-content:space-between;font:900 italic clamp(22px,4dvh,36px) system-ui;letter-spacing:-.045em;margin:.4em 0 .08em;color:#ffd257}
+.gameName span{font-size:.78em}
+#pickFlight .gameName{color:#8ef2ff}
+.details{font:500 clamp(12px,2dvh,16px) system-ui;color:#ccd9e7}
+@media(orientation:portrait){
+ #hangar{width:min(88vw,51dvh,420px)}
+ .games{grid-template-columns:1fr;gap:2dvh}
+ .gameName{font-size:clamp(20px,3dvh,27px)}
+ #hangar h2{font-size:clamp(22px,4dvh,36px)}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #hangar{width:min(86vw,175dvh);padding:0}
+ #hangar h2{font-size:6dvh;margin:0 0 2dvh}
+ .arcBrand{font-size:10px}
+ .gameName{font-size:5dvh}
+}
+#flight{width:min(100vw,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .55555));aspect-ratio:5/9;position:relative;overflow:hidden;box-shadow:0 10px 55px #0207168c;container-type:inline-size}
+#airfield{width:100%;height:100%;image-rendering:auto;touch-action:none;cursor:crosshair;border-radius:0}
+.instruments{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:2.5% 4%;background:linear-gradient(#051d3dea,#061c3f7a,transparent);color:white;font:800 3.7cqw/1.45 monospace;pointer-events:none;text-shadow:0 1px 3px #092240}
+#armor{color:#8bffde}#pulse,#wave{font-size:2.9cqw;color:#e5f8ff}
+#airPause{pointer-events:auto;border-radius:50%;padding:0;width:11cqw;aspect-ratio:1;background:#062846be;border:1px solid #ffffff66}
+#brief{position:absolute;inset:0;background:linear-gradient(#06224870,#052047e8 45%,#031730ab);display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:3cqw}
+#brief h2{margin:0;font:1000 italic 13cqw/1 system-ui;color:#fff;letter-spacing:-.07em;text-shadow:0 1cqw #1a75a4}
+#brief small{font:800 3cqw monospace;letter-spacing:.25em;color:#72faff}
+#brief p{width:80%;font:500 4cqw/1.45 system-ui;margin:2cqw 0 5cqw;color:#d1eeff}
+#brief button{width:68%;font:800 4cqw system-ui;min-height:12cqw;border-radius:4cqw;background:#113451be;border-color:#78a5c0}
+#brief #takeoff{background:#80f5e1;color:#062947;border-color:#b0fdea;box-shadow:0 1cqw #148e99}
+#menu:has(button:nth-of-type(4)) button{height:min(10vw,8dvh,46px)}
+#menu button[data-action="GAME SELECTION"]{background:transparent;border:0;box-shadow:none;color:#c3deee;font-size:clamp(11px,2dvh,15px)}
+#airSound{pointer-events:auto;font-size:2.8cqw;border-radius:3cqw;background:#062846be;border-color:#ffffff66;min-height:10cqw;padding:0 2.4cqw}
+#missiles{position:absolute;right:4%;bottom:4%;width:clamp(55px,18cqw,90px);aspect-ratio:1;border:0;border-radius:50%;display:grid;place-content:center;justify-items:center;gap:2px;touch-action:none;padding:0;background:radial-gradient(circle,#09294b 61%,transparent 63%),conic-gradient(#ffdc68 var(--loaded,360deg),#23476a 0);color:#ffe076;box-shadow:0 0 0 2px #091b34,0 4px 12px #001b38aa}
+#missiles svg{width:9cqw;max-width:46px}
+#missileLabel{font:900 clamp(8px,2.2cqw,11px) system-ui;pointer-events:none}
+#missiles:disabled{opacity:.65;color:#e0eeff}
+#missiles:enabled:active{transform:scale(.91)}
+#brief{gap:2.5cqw}
+#brief h2{font-size:12cqw}
+#brief p{margin:0 0 1cqw;white-space:pre-line;font-size:3.7cqw}
+#brief small{letter-spacing:.12em}
+#brief #airTrack{letter-spacing:.05em;color:#ffe391}
+#brief button:disabled{opacity:.5}
+#brief .joinRow{width:68%;display:flex;gap:2cqw}
+#brief .joinRow:has(input[hidden]){display:none}
+#brief #airCode{min-width:0;width:58%;padding:0;text-align:center;letter-spacing:.08em;font-size:max(16px,4cqw)}
+#brief #airJoin{width:42%}
+#brief #backGames{background:transparent;border:none;color:#badeff}
+#airLoadout{max-width:80%;text-align:center;color:#a5f9ee;font-size:3.4cqw;line-height:1.6}
+#airMusic{pointer-events:auto;background:#062846be;border-color:#ffffff66;font-size:2.8cqw;min-height:10cqw;padding:0 2cqw;border-radius:3cqw}

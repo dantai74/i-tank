@@ -1,30 +1,25 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {create,step,draft,nextMission,finalStage,drive} from './web/game.mjs'
-import {handler,advance,advanceDraft} from './server.mjs'
+import {create,step,armorColor,nextMission,finalStage,drive} from './web/game.mjs'
+import {handler,advance} from './server.mjs'
 import {readFileSync} from 'node:fs'
 function arena(n=1,l=0){
  const g=create(n,l);g.spawn=100;return g
 }
 function target(x,y,hp=1){return {x,y,hp,d:2,type:0,cd:99,turn:99}}
 function hit(g,t){g.shots.push({x:t.x,y:t.y,owner:0,d:0,bot:false});step(g,[])}
-test('all 20 stages generate, individual choices stack and boss rewards carry',()=>{
+test('new missions preserve team roles and earned charge without granting upgrades',()=>{
  let g=create(4)
  for(let l=0;l<=finalStage;l++){
   assert.equal(g.level,l)
   assert.ok(g.map.every(row=>row.length===21))
   assert.equal(g.bossIndex!=null,l%5===4)
-  assert.equal(g.players[0].mods.reduce((n,v)=>n+v,0),l)
-  if(l&&l%5===0)assert.equal(g.players[0].charge,100)
-  g.status='won';draft(g)
-  if(l===finalStage){assert.equal(g.offers,undefined);break}
-  for(let i=0;i<4;i++){
-   assert.equal(new Set(g.offers[i]).size,3)
-   g.picks[i]=g.offers[i][i%3]
-  }
-  const next=nextMission(g)
-  for(let i=0;i<4;i++)assert.equal(next.players[i].mods[g.picks[i]],g.players[i].mods[g.picks[i]]+1)
-  g=next
+  assert.ok(g.players.every(p=>p.mods.every(k=>!k)&&p.hp===3))
+  if(l===finalStage)break
+  g.players[0].mods[2]=1;g.players[2].charge=40;g.status='won'
+  g=nextMission(g)
+  assert.equal(g.players[2].charge,40)
+  assert.equal(g.players[2].role,2)
  }
 })
 test('class effects, cooldowns and Nova',()=>{
@@ -101,30 +96,47 @@ test('server applies per-player class and ability choices',async()=>{
  assert.equal(state().game.turrets.length,1)
  assert.ok(state().game.players[1].dome>6)
 })
-test('offline game renders all arenas, class menu and upgrade selection',()=>{
+test('offline game renders all arenas, class menu and next mission',()=>{
  const el=()=>({style:{},classList:{remove(){}},children:[],replaceChildren(){this.children=[]},append(x){this.children.push(x)},getContext(){return new Proxy({},{get:()=>()=>{}})}})
  const nodes={},doc={querySelector:k=>nodes[k]??=el(),createElement:el,addEventListener(){}}
  const js=readFileSync('i-tank.html','utf8').split('<script>')[1].split('</script>')[0]
  const run=new Function('document','window','location','requestAnimationFrame','setInterval',js+`
- return {preview(l){g=create(4,l);g.time=10;step(g,[]);render()},win(){g=create();g.status='won';showDraft()},state(){return g}}
+ return {preview(l){g=create(4,l);g.time=10;step(g,[]);render()},win(){g=create();g.status='won';stageClear()},state(){return g}}
  `)(doc,{}, {hash:''},()=>{},()=>{})
  const menu=nodes['#menu'];menu.children[4].onclick();menu.children[4].onclick()
  assert.equal(run.state().players[0].role,2)
  for(let i=0;i<20;i++)run.preview(i)
  run.win();menu.children[2].onclick();assert.equal(run.state().level,1)
 })
-test('co-op waits for everyone or defaults missing picks after 25 seconds',()=>{
- for(const timeout of [false,true]){
-  const g=arena(2);g.status='won';draft(g)
-  g.picks[0]=g.offers[0][2]
-  assert.equal(advanceDraft(g),g)
-  if(timeout)for(let i=0;i<1498;i++)assert.equal(advanceDraft(g),g)
-  else g.picks[1]=g.offers[1][1]
-  let next=advanceDraft(g)
-  if(timeout&&next===g)next=advanceDraft(g)
-  assert.equal(next.level,1)
-  assert.equal(next.players[0].mods[g.picks[0]],1)
-  assert.equal(next.players[1].mods[g.offers[1][timeout?0:1]],1)
+test('the third kill drops an item that only its collector can use this stage',()=>{
+ const g=arena(2,1)
+ for(let i=0;i<3;i++){
+  const t=target(6.5,1.5)
+  g.enemies.push(t);hit(g,t)
+  assert.equal(g.drops.filter(d=>d.mod!=null).length,i===2?1:0)
+ }
+ const item=g.drops.find(d=>d.mod!=null)
+ assert.ok(g.players.every(p=>!p.mods.some(Boolean)))
+ Object.assign(g.players[1],{x:item.x,y:item.y})
+ step(g,[])
+ assert.equal(g.players[1].mods[item.mod],1)
+ assert.ok(g.players[1].pickup.special)
+ assert.equal(g.players[0].mods[item.mod],0)
+ assert.ok(!g.drops.length)
+ assert.ok(!nextMission(g).players[1].mods.some(Boolean))
+})
+test('reinforced and heavy hulls change color on every hit and die on the last',()=>{
+ for(const hp of [2,3,4]){
+  const g=create(1,1);g.spawned=({2:1,3:3,4:5})[hp]
+  step(g,[]);const a=g.enemies[0];assert.equal(a.hp,hp)
+  const colors=new Set()
+  for(let i=0;i<hp;i++){
+   colors.add(armorColor(a))
+   hit(g,a)
+   assert.equal(a.hp,hp-i-1)
+   assert.equal(g.enemies.length,i===hp-1?0:1)
+  }
+  assert.equal(colors.size,hp)
  }
 })
 test('solo and co-op can play through hazard cycles on every map',()=>{
@@ -151,4 +163,16 @@ test('room creation can be cancelled and each connection phase has a deadline',a
  const third=connect('create');resolve();await third
  assert.equal(menu.children[1].textContent,'CONNECTING')
  now+=16000;timer();assert.ok(closed);assert.equal(menu.children[0].textContent,'LIVE CONNECTION TIMED OUT')
+})
+test('pickup chime plays once per collection, respects SFX and distinguishes specials',()=>{
+ const nodes={},doc={querySelector:k=>nodes[k]??={style:{},classList:{remove(){}},getContext(){return {fillRect(){},fillText(){}}},replaceChildren(){},append(){}},createElement:()=>({}),addEventListener(){}}
+ const js=readFileSync('i-tank.html','utf8').split('<script>')[1].split('</script>')[0]
+ const tones=[],param={setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}}
+ const cue=new Function('document','window','location','requestAnimationFrame','setInterval','synth',js+`
+ audio=synth
+ return (at,special,enabled=true)=>{g.time=at;on=enabled;pickupCue({id:0,x:4,y:4,pickup:{at,special,label:'ITEM'}})}
+ `)(doc,{}, {hash:''},()=>{},()=>{},{currentTime:0,createGain(){return {gain:param,connect(){}}},createOscillator(){return {frequency:param,connect(node){return node},start(t){tones.push(t)},stop(){}}}})
+ cue(1,false);cue(1,false);assert.equal(tones.length,2)
+ cue(2,true);cue(2,true);assert.equal(tones.length,5)
+ cue(3,true,false);assert.equal(tones.length,5)
 })

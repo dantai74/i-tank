@@ -1,6 +1,26 @@
-# i-Tank v0.1
+# Pocket Arcade
 
-Open **i-tank.html** directly for a solo campaign. Run `node build.mjs` after changing web sources to refresh this self-contained file. Run `node --test` with Node 24.2 or later. No package installation required.
+Open **i-tank.html** directly to choose either game for solo play. Run `node build.mjs` after changing web sources to refresh this self-contained file. Run `node --test` with Node 24.2 or later. No package installation required.
+
+## Skybreak
+
+Choose **Solo flight** or **Create squad**. For co-op, use the local Node server or the deployed game. Share the five-character squad code with up to three friends. Everyone joins through Skybreak, and the host launches when 2–4 pilots are connected. Pausing in co-op only pauses your controls. The battle continues. A downed pilot can spectate until the next mission. The host advances or retries. Rooms are in memory and end on server restart.
+
+Drag anywhere in portrait orientation or use WASD / arrow keys. Guns fire automatically. Tap **Missiles** or press **Space** to launch four to twelve seekers. Dodge marked attack lanes before the countdown expires. Graze hostile shots to charge a defensive Pulse. Weapon capsules level up the squad's cannon, piercing laser, seeker count, drone escort and regenerating shield. Green crosses repair only the collecting pilot. Equipment carries to the next mission. A retry restores the starting equipment for that mission.
+
+| Mission | Boss | Original score |
+| --- | --- | --- |
+| Azure Strait | Carrier | Saltwind |
+| Thunderhead | Tempest | Static Front |
+| Glacier Run | Icebreaker | Glass Meridian |
+| Ember Rift | Caldera | Cinder Drive |
+| Neon Harbor | Eclipse | Afterimage |
+
+After twelve waves, target the illuminated turrets, launchers and reactor in sequence. Hold missiles while the blue shield is up. Extra pilots increase formation size, armor, hostile fire rate and attack lanes. Squads of three or four also face flanking escorts. The report shows the team's accuracy, kills, damage and combo. Best scores are saved locally by mission and solo or squad mode.
+
+Skybreak renders aircraft with native WebGL when available and falls back to Canvas. The soundtracks use original synth scores, with denser boss arrangements. A worker renders audio in small sections when supported. Use the music and SFX buttons independently. No external assets or downloads are needed.
+
+## i-Tank
 
 Protect the turquoise core and fight through 20 missions. Use the left pad or WASD / arrows to steer. Hold FIRE or Space to shoot. Escape pauses solo. Grass is passable, water blocks movement, and shots break brick. Shoot incoming enemy shells to intercept them. Friendly shells pass each other. Pick up a blue shield for protection, yellow chevrons for rapid fire, purple lightning for EMP, a green cross for repair or an orange shell for armor-piercing shots. The built-in 32-second chiptune “Copper Run” loops during play. The ♫ button remembers your preference when local storage is available. Toggle music and SFX independently. Losing the core or all players ends the campaign.
 
@@ -32,8 +52,10 @@ Choose **Class** on the title screen or tap the class button in a multiplayer ro
 | Engineer | Automatic turret for 12 seconds | 25s |
 | Medic | Restore one life to yourself and nearby surviving teammates | 20s |
 
-After each nonfinal mission, pick one of three random upgrades. Ranks stack through the run and survive respawns. In co-op, the next mission starts once everyone picks or after 25 seconds. Anyone still deciding gets their first offer. Starting over clears upgrades.
+Starting in mission 2, the third enemy destroyed in each regular wave drops a purple-ringed special item. Drive over it for Triple Shot, Ricochet, Chain Lightning, Vampire, Drone or Explosive Shells. Only the collector gets the ability. It survives respawns but expires at the end of the mission. In co-op the host advances the team with **Next Mission**.
 
-Dodge the Juggernaut's marked charge on stage 5, intercept the Spider's missiles on 10, weave between the Fortress's rotating shots on 15 and watch for the Phantom to decloak on 20. Clearing a boss grants an extra life and full Nova for the following mission.
+Armored tanks have two, three or four hit points. Count the armor segments or watch the plating change from ice blue to yellow, orange and red as normal shots strip armor. Armor-piercing shells deal double damage.
+
+Dodge the Juggernaut's marked charge on stage 5, intercept the Spider's missiles on 10, weave between the Fortress's rotating shots on 15 and watch for the Phantom to decloak on 20.
 
 Look for warning rings before lava erupts and leave the tracks when the red rail warning appears. Ice adds momentum. Red barrels damage nearby enemies when shot. Night missions and passing sandstorms limit visibility.

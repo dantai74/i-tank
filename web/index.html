@@ -1,10 +1,10 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#091423">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="i-Tank">
+<meta name="apple-mobile-web-app-title" content="Pocket Arcade">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="tank-180.png">
 <title>i-Tank · Pocket Arcade</title><link rel="stylesheet" href="style.css"></head>
-<body><main>
+<body><main id="tank" hidden>
 <header><strong><i>▰</i> i-TANK</strong><span id="mission">01 / COPPER BASIN</span><div class="tools">
 <button id="music" aria-label="Mute music" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="6" cy="17" rx="3" ry="2.5"/><ellipse cx="18" cy="15" rx="3" ry="2.5"/></svg></button>
 <button id="sound" aria-label="Mute effects" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3zM16 9q3 3 0 6M19 5q7 7 0 14"/></svg></button>
@@ -17,4 +17,50 @@
 <aside class="actions"><div class="specials"><button id="skill" aria-label="Class ability (E)">Frenzy</button><button id="ult" aria-label="Nova (Q)">0%</button></div><button id="fire" aria-label="Hold to fire"><svg viewBox="0 0 48 48" aria-hidden="true"><g transform="rotate(40 24 24)" fill="currentColor"><path d="M16 28V17Q16 7 24 3Q32 7 32 17V28Z M16 30H32V34H16Z M17 37H20V43H17Z M22 37H26V47H22Z M28 37H31V43H28Z"/><path d="M20 21v-5l2-5" fill="none" stroke="#ffdb75" stroke-width="2.5"/></g></svg></button><small>HOLD / SPACE</small></aside>
 </section>
 <footer><span id="hp"></span><span id="core"></span><span id="enemy"></span><span id="score"></span></footer>
-</main><script src="config.js"></script><script type="module" src="app.mjs"></script></body></html>
+</main><section id="hangar" aria-label="Choose a game">
+ <div class="arcBrand"><span>◈</span> POCKET ARCADE</div>
+ <h2>Choose your game</h2>
+ <div class="games">
+  <button id="pickTank" class="cabinet">
+   <svg class="cart" viewBox="0 0 400 200" aria-hidden="true">
+    <defs>
+     <pattern id="floor" width="32" height="32" patternUnits="userSpaceOnUse"><path fill="#273e47" d="M0 0h31v31H0z"/><path fill="#1d313a" d="M8 6h5v3H8zm11 16h3v3h-3z"/></pattern>
+     <pattern id="brick" width="40" height="24" patternUnits="userSpaceOnUse"><path fill="#bd5d38" d="M0 0h38v10H0zm0 12h18v10H0zm20 0h20v10H20z"/><path fill="#ffb573" d="M0 0h38v3H0zm0 12h18v3H0zm20 0h20v3H20z"/></pattern>
+    </defs>
+    <path fill="#132732" d="M0 0h400v200H0z"/><path fill="url(#floor)" d="M0 0h400v200H0z"/>
+    <path fill="url(#brick)" d="M0 0h118v48H0zm280 0h120v72H280zM0 120h80v80H0zm300 24h100v56H300z"/>
+    <path stroke="#7fc383" stroke-width="4" fill="#256c55" d="M36 65h26v29H36zm56 94h26v29H92zm240-68h26v29h-26z"/>
+    <g transform="translate(196 113) rotate(25)">
+     <path fill="#0e1822" d="M-65-58H65V69H-65zM-17-104h34v58h-34z"/>
+     <path stroke="#8096aa" stroke-dasharray="9 5" stroke-width="20" d="M-50-50V58M50-50V58"/>
+     <path fill="#d77b16" d="M-39-51H39V55H-39z"/><path fill="#ffca32" d="M-39-51H39V39H-39zM-9-97H9v60H-9z"/>
+     <path fill="#172635" d="M-30-33H30V26H-30z"/><path fill="#ffbd26" d="M-23-26H23V18H-23z"/>
+     <path fill="#fff392" d="M-23-26H23v9H-23zM-39-51H39v7H-39z"/>
+    </g>
+   </svg>
+   <span class="gameName">i-Tank <span>↗</span></span><span class="details">Tank defense · 1–4 players</span>
+  </button>
+  <button id="pickFlight" class="cabinet">
+   <canvas class="cart" id="preview" width="800" height="400"></canvas>
+   <span class="gameName">Skybreak <span>↗</span></span><span class="details">Vertical shooter · 1–4 pilots</span>
+  </button>
+ </div>
+</section>
+<section id="flight" hidden aria-label="Skybreak">
+ <canvas id="airfield" width="800" height="1440"></canvas>
+ <div class="instruments"><div><span id="armor"></span><br><span id="pulse"></span></div><div><span id="airScore"></span><br><span id="wave"></span></div><button id="airMusic" aria-label="Toggle flight music">♫ ON</button><button id="airSound">SFX ON</button><button id="airPause" aria-label="Pause flight">Ⅱ</button></div>
+ <button id="missiles" hidden aria-label="Launch homing missiles (Space)">
+  <svg viewBox="0 0 48 32" aria-hidden="true" fill="currentColor"><path d="M20 24V10l4-8 4 8v14l-4-3zM22 25h4l-2 7zM8 28V15l4-7 4 7v13l-4-3zM32 28V15l4-7 4 7v13l-4-3z"/></svg>
+  <span id="missileLabel">MISSILES</span>
+ </button>
+ <div id="brief">
+  <small id="sector">01 / AZURE STRAIT</small>
+  <h2 id="airTitle">SKYBREAK</h2><p id="airText"></p>
+  <div id="airLoadout" hidden></div><small id="airTrack"></small>
+  <button id="takeoff">Launch mission</button><button id="airRestart">Restart</button>
+  <button id="squad">Create squad</button>
+  <div class="joinRow"><input id="airCode" placeholder="CODE" aria-label="Skybreak room code" maxlength="5" autocomplete="off" spellcheck="false"><button id="airJoin">Join</button></div>
+  <button id="backGames">Game selection</button>
+ </div>
+</section>
+<script src="config.js"></script><script type="module" src="app.mjs"></script></body></html>

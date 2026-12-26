@@ -1,6 +1,6 @@
 {
-  "name":"i-Tank",
-  "short_name":"i-Tank",
+  "name":"Pocket Arcade",
+  "short_name":"Pocket Arcade",
   "start_url":"./",
   "scope":"./",
   "display":"standalone",
