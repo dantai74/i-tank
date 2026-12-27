@@ -1,21 +1,23 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {flightState,flightStep,launchMissiles} from './web/flight.mjs'
+import {flightState,flightStep,launchMissiles,waveCount,waveSeconds} from './web/flight.mjs'
 import {handler} from './server.mjs'
 
 test('Skybreak mission launches all formations, reaches the carrier and ends on victory',()=>{
  const s=flightState(),seen=new Set()
  s.status='play'
- for(let tick=0;tick<120*60&&s.status==='play';tick++){
+ for(let tick=0;tick<240*60&&s.status==='play';tick++){
   const boss=s.enemies.find(e=>e.kind===3)
-  const closest=s.enemies.filter(e=>e.y<s.y).sort((a,b)=>b.y-a.y)[0]
-  s.tx=boss?.x??closest?.x??200
-  s.ty=570
+  const closest=s.enemies.filter(e=>e.y<550).sort((a,b)=>b.y-a.y)[0]
+  const part=boss?.parts.find(p=>p.phase===boss.phase&&p.hp)
+  if(closest)s.tx=closest.x+(closest===boss?part?.dx||0:0)
+  s.fireMissiles=true
+  s.ty=555
   flightStep(s,1/60)
   for(const e of s.enemies)seen.add(e.kind)
  }
- assert.equal(seen.size,4)
+ assert.equal(seen.size,6)
  assert.equal(s.status,'won')
  assert.ok(s.score>=3000)
 })
@@ -59,7 +61,7 @@ test('switch games and launch, steer, pause, restart and leave a flight',()=>{
  const tick=[...frames.values()];frames.clear()
  for(const fn of tick)fn(performance.now()+50)
  assert.equal(frames.size,1)
- assert.equal(n.wave.textContent,'WAVE 1 / 12')
+ assert.equal(n.wave.textContent,'LOW 1 / 24')
  n.airPause.onclick();assert.equal(frames.size,0)
  n.airRestart.onclick();assert.equal(frames.size,1)
  handlers.keydown({code:'Escape'});n.backGames.onclick()
@@ -87,7 +89,7 @@ test('missiles require a lock, distribute four hits, and recharge only while fly
 })
 test('all four seekers can converge on the carrier',()=>{
  const s=flightState()
- s.status='play';s.wave=13;s.gun=50
+ s.status='play';s.wave=waveCount+1;s.bossActive=true;s.gun=50
  s.enemies=[{kind:3,x:200,y:137,hp:160,age:0,gun:99}]
  launchMissiles(s)
  for(let i=0;i<120;i++)flightStep(s,1/60)
@@ -118,7 +120,7 @@ test('music switches on the boss wave and SFX remain independent',()=>{
  const ctx={currentTime:0,sampleRate:24000,createBuffer:(n,length,rate)=>({duration:length/rate,getChannelData:()=>new Float32Array(length)}),createBufferSource:node,createGain:node,createBiquadFilter:node,createOscillator:node}
  const mix=flightAudio(()=>ctx),s=squadFlight(1)
  mix.update(s);assert.equal(events.length,1)
- s.wave=13;mix.update(s);assert.equal(events.length,2)
+ s.wave=waveCount+1;s.bossActive=true;mix.update(s);assert.equal(events.length,2)
  mix.toggle('music');mix.fx('missiles');assert.equal(events.length,4)
  mix.toggle('sfx');mix.fx('boss');assert.equal(events.length,4)
 })
@@ -132,7 +134,7 @@ test('all aircraft and five capital ships have finite triangle meshes and unit n
 test('all stages progress through three destructible phases and track results',()=>{
  for(let stage=0;stage<sorties.length;stage++){
   const s=squadFlight(1,stage,[5,5,5,5,5]),phases=new Set()
-  s.wave=12;s.time=60
+  s.wave=waveCount;s.time=waveCount*waveSeconds
   for(let i=0;i<3600&&s.status==='play';i++){
    const b=s.enemies.find(e=>e.parts)
    if(b){phases.add(b.phase);s.tx=b.x+b.parts.find(p=>p.phase===b.phase&&p.hp>0).dx}
@@ -175,12 +177,12 @@ test('Skybreak rooms accept four, reject fifth and cross-game joins, stream cont
  for(let i=0;i<60;i++)advance()
  const s=state().game
  assert.equal(s.wing.length,3)
- assert.ok(s.wing[0].x>330);assert.equal(s.enemies.length,8)
+ assert.ok(s.wing[0].x>330);assert.equal(s.enemies.length,11)
  assert.ok(!s.wing[0].shots);assert.ok(!JSON.stringify(s).includes(host.key))
 })
 test('four pilots face larger waves, reinforced boss armor, evasive lanes and lethal idle pressure',()=>{
  const solo=squadFlight(1),squad=squadFlight(4)
- for(const s of [solo,squad]){s.wave=12;s.time=60;flightStep(s,1/60)}
+ for(const s of [solo,squad]){s.wave=waveCount;s.time=waveCount*waveSeconds;flightStep(s,1/60)}
  assert.ok(squad.enemies[0].max>solo.enemies[0].max*4)
  for(let stage=0;stage<5;stage++){
   const s=squadFlight(4,stage,[stage+1,stage,stage+1,stage,stage])
@@ -191,4 +193,160 @@ test('four pilots face larger waves, reinforced boss armor, evasive lanes and le
   }
   assert.ok(warned);assert.equal(s.status,'lost')
  }
+})
+
+test('routes separate sea, high sky and land, clearing surface fire on climbs',()=>{
+ for(let stage=0;stage<5;stage++){
+  const s=squadFlight(1,stage)
+  // Inspect the regular waves independently of the gated encounter.
+  s.midDone=true
+  const patterns=new Set(),ships=new Set()
+  for(let wave=0;wave<waveCount;wave++){
+   s.time=wave*waveSeconds;s.enemies=[];s.shots=[];s.gun=99
+   if(wave%12===6)for(const source of ['naval','ground'])s.shots.push({hostile:true,[source]:true,x:20,y:50,vx:0,vy:1})
+   flightStep(s,1/60)
+   assert.equal(s.high,stage===1||stage>=3&&wave%12>=6)
+   assert.equal(s.land,stage===2||stage===3&&!s.high)
+   if(s.high)assert.ok(!s.enemies.some(e=>e.ship||e.ground)&&!s.shots.some(b=>b.naval||b.ground))
+   if(s.land)assert.ok(!s.enemies.some(e=>e.ship))
+   for(const e of s.enemies){
+    patterns.add(e.style)
+    if(e.ship){ships.add(e.style);e.y=150;e.age=2;e.gun=0}
+   }
+   if(s.enemies.some(e=>e.ship)){
+    flightStep(s,1/60)
+    assert.ok(s.shots.some(b=>b.naval))
+   }
+  }
+  if(stage===0||stage===4)assert.deepEqual([...ships].sort(),['cruiser','destroyer','frigate','patrol','submarine'])
+  else assert.equal(ships.size,0)
+  if(stage===2||stage===3)for(const u of ['jeep','tank','depot'])assert.ok(patterns.has(u))
+  for(const u of ['stealth','dart','bomber','ace','hive','drone','ram'])assert.ok(patterns.has(u))
+  assert.equal(s.bossActive,false)
+  s.time=132;flightStep(s,1/60);assert.ok(s.bossActive)
+ }
+})
+function atWave(stage,wave,n=1){
+ const s=squadFlight(n,stage)
+ s.wave=wave;s.time=wave*waveSeconds;s.gun=99
+ flightStep(s,1/60)
+ return s
+}
+test('wave 12 gates five distinct encounters, scales armor and resumes exactly once',()=>{
+ for(const [stage,unit] of ['heli','ace','train','hive','fort'].entries()){
+  const s=atWave(stage,12)
+  assert.equal(s.enemies.length,stage?1:3)
+  assert.ok(s.enemies.every(e=>e.unit===unit&&e.mini))
+  assert.ok(atWave(stage,12,4).midMax>s.midMax*3)
+  for(let i=0;i<360;i++)flightStep(s,1/60)
+  assert.equal(s.wave,12);assert.ok(s.mid)
+  s.enemies=s.enemies.filter(e=>!e.mini)
+  for(let i=0;i<70;i++)flightStep(s,1/60)
+  assert.ok(s.midDone&&!s.mid);assert.equal(s.wave,13)
+  assert.ok(s.drops.some(d=>d.heal))
+ }
+})
+test('submarines cannot fire or be locked while submerged',()=>{
+ const s=atWave(0,7)
+ s.enemies=s.enemies.filter(e=>e.ship)
+ for(const e of s.enemies){e.y=100;e.gun=0}
+ flightStep(s,1/60)
+ assert.equal(s.shots.length,0);assert.equal(launchMissiles(s),false)
+ for(const e of s.enemies)e.age=2
+ flightStep(s,1/60)
+ assert.ok(s.shots.some(b=>b.naval&&b.tracking));assert.ok(launchMissiles(s))
+})
+test('knocking out a radar disables its flak and missile battery',()=>{
+ const s=atWave(2,1)
+ const radar=s.enemies.find(e=>e.unit==='radar')
+ radar.y=95;radar.hp=1
+ s.shots.push({x:radar.x,y:95,vx:0,vy:0})
+ flightStep(s,1/60)
+ assert.equal(s.enemies.length,2);assert.ok(s.enemies.every(e=>e.disabled))
+ for(const e of s.enemies){e.gun=0;e.y=120}
+ flightStep(s,1/60)
+ assert.equal(s.shots.length,0);assert.equal(s.alert,undefined)
+})
+test('drone formations scale from eight to fifteen and carriers replenish them',()=>{
+ assert.equal(atWave(0,9).enemies.length,8)
+ assert.equal(atWave(4,22,4).enemies.length,15)
+ const s=atWave(0,21)
+ for(let i=0;i<120;i++)flightStep(s,1/60)
+ assert.deepEqual(s.enemies.filter(e=>e.unit).map(e=>e.unit),['hive','ram','drone'])
+})
+test('Tempest warning is safe, then a live beam hits once even during hit immunity',()=>{
+ const s=squadFlight(4,1)
+ s.laneClock=99;s.wave=1;s.lanes=[{x:s.x,t:.3},{x:s.wing[0].x,t:.3}]
+ s.wing[0].barrier=1
+ const sounds=[]
+ for(let i=0;i<12;i++)flightStep(s,1/60)
+ assert.equal(s.hp,5)
+ for(let i=0;i<12;i++)flightStep(s,1/60,new Set(),cue=>sounds.push(cue))
+ assert.equal(s.hp,4);assert.equal(s.beamText,undefined)
+ assert.equal(s.wing[0].barrier,0);assert.equal(s.wing[0].hp,5)
+ assert.ok(sounds.includes('beam'))
+ for(let i=0;i<65;i++)flightStep(s,1/60)
+ assert.equal(s.hp,4);assert.equal(s.lanes.length,0)
+})
+test('ship hulls take gun damage and do not collide with aircraft',()=>{
+ const s=squadFlight(1);s.wave=1;s.shield=0;s.gun=10
+ const boat={ship:true,kind:4,hp:1,x:s.x,origin:s.x,y:s.y,gun:99,age:0}
+ s.enemies.push(boat);s.shots.push({x:s.x,y:s.y,vx:0,vy:-500})
+ flightStep(s,1/60)
+ assert.equal(s.hp,5);assert.equal(s.kills,1);assert.equal(s.score,275);assert.equal(s.drops.length,0)
+})
+test('boss silhouette outlines differ and every later boss gains armor',()=>{
+ let hp=0
+ const widths=new Set()
+ for(let stage=0;stage<5;stage++){
+  const s=squadFlight(1,stage);s.wave=waveCount;s.time=waveSeconds*waveCount
+  flightStep(s,1/60)
+  assert.ok(s.enemies[0].hp>hp);hp=s.enemies[0].hp
+  const mesh=skyMesh(stage+3)
+  widths.add(Math.max(...mesh.filter((v,i)=>i%9===0)))
+ }
+ assert.equal(widths.size,5)
+})
+
+function strikePlanes(s,planes){
+ for(const e of planes){
+  e.hp=1
+  s.shots.push({x:e.x,y:e.y,vx:0,vy:0})
+ }
+ flightStep(s,0)
+}
+test('each aircraft type in a mixed wave earns one drop only on full clearance',()=>{
+ const s=atWave(0,10)
+ for(let i=0;i<120;i++)flightStep(s,1/60)
+ const bombers=s.enemies.filter(e=>e.unit==='bomber')
+ const escorts=s.enemies.filter(e=>e.style==='escort')
+ assert.equal(bombers.length,3);assert.equal(escorts.length,4)
+ strikePlanes(s,bombers.slice(1))
+ assert.equal(s.drops.length,0)
+ strikePlanes(s,[bombers[0]])
+ assert.equal(s.drops.length,1);assert.equal(s.drops[0].slot,0)
+ strikePlanes(s,escorts)
+ assert.equal(s.clears,2);assert.equal(s.drops.length,2)
+ assert.equal(s.drops[1].slot,1)
+})
+test('an escaped aircraft forfeits the reward even after it leaves the field',()=>{
+ const s=atWave(0,0)
+ for(let i=0;i<120;i++)flightStep(s,1/60)
+ assert.equal(s.enemies.length,8)
+ assert.ok(s.enemies.every(e=>e.max===3))
+ s.enemies[0].age=10
+ flightStep(s,1/60)
+ assert.equal(s.enemies.length,7)
+ strikePlanes(s,[...s.enemies])
+ assert.equal(s.enemies.length,0);assert.equal(s.kills,7)
+ assert.equal(s.clears,0);assert.equal(s.drops.length,0)
+})
+test('fast fighters cross the screen and return before exiting',()=>{
+ const s=atWave(0,8),lead=s.enemies[0]
+ assert.equal(s.enemies.length,7);assert.equal(lead.max,4)
+ for(let i=0;i<92;i++)flightStep(s,1/60)
+ assert.ok(lead.x>340&&lead.y<400)
+ for(let i=0;i<92;i++)flightStep(s,1/60)
+ assert.ok(lead.x<60&&lead.y<400)
+ assert.doesNotMatch(readFileSync('i-tank.html','utf8'),/speechSynthesis|SpeechSynthesisUtterance/)
 })

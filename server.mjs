@@ -71,7 +71,7 @@ function flightPacket(r){
  const s=r.game
  if(!s)return {count:r.users.length}
  const jet=p=>({pilot:p.pilot,x:p.x,y:p.y,bank:p.bank,hp:p.hp,barrier:p.barrier,shield:p.shield,reload:p.reload})
- const game={...s,wing:s.wing.map(jet),shots:s.shots.map(b=>({x:b.x,y:b.y,vx:b.vx,vy:b.vy,owner:b.owner,laser:b.laser,hostile:b.hostile,missile:b.missile})),sparks:s.sparks.slice(-40)}
+ const game={...s,wing:s.wing.map(jet),shots:s.shots.map(b=>({x:b.x,y:b.y,vx:b.vx,vy:b.vy,owner:b.owner,laser:b.laser,hostile:b.hostile,missile:b.missile,split:b.split,mine:b.mine,naval:b.naval,rocket:b.rocket})),sparks:s.sparks.slice(-40)}
  return {game,sounds:r.sounds||[],count:r.users.length}
 }
 function snapshot(r){

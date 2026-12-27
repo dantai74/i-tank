@@ -1,3 +1,58 @@
+// Convex armor plates shared by the 3D renderer and the Canvas fallback.
+export function bossPlates(stage){
+ const out=[]
+ const add=(color,z,pts)=>out.push({color,z,pts})
+ const pair=(color,z,pts)=>{for(const d of [-1,1])add(color,z,pts.map(([x,y])=>[d*x,y]))}
+ const box=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]]
+ const disk=(x,y,r)=>Array.from({length:16},(_,i)=>[x+r*Math.cos(i*Math.PI/8),y+r*Math.sin(i*Math.PI/8)])
+ const steel=0x142841
+ if(stage===0){
+  // Carrier: runway, deck markings and twin engine pods.
+  add(steel,1,[[-68,-32],[54,-32],[74,-14],[74,26],[53,34],[-68,34]])
+  add(0x536d89,4,box(-64,-27,124,55))
+  add(0x26394d,6,box(-62,-19,120,35))
+  for(const y of [-19,14])add(0xf9bc49,7,box(-60,y,116,2))
+  for(let i=0;i<10;i++)add(0xe7f3ff,8,box(i*12-61,-2,7,2))
+  pair(steel,9,box(44,-36,14,12));pair(0xffaf47,11,box(46,-36,10,4))
+ }else if(stage===1){
+  // Tempest: swept manta wings with lightning forks and violet spines.
+  pair(0x392061,2,[[0,-26],[89,-48],[67,9],[15,32],[0,21]])
+  pair(0x9163e8,5,[[9,-14],[88,-47],[58,-3],[16,25]])
+  pair(0x23eaff,7,[[16,17],[80,-36],[56,-4],[15,24]])
+  pair(0xb9adff,9,[[36,8],[64,-8],[67,34],[55,14]])
+  add(0x271548,11,[[0,-38],[20,-8],[0,47],[-20,-8]])
+  add(0x6ffaff,14,[[0,-29],[6,-10],[0,30],[-6,-10]])
+ }else if(stage===2){
+  // Icebreaker: long armored bow and two outboard pontoons.
+  add(0x326387,2,box(-62,-23,124,42))
+  pair(0xc2f4ff,5,[[34,-44],[60,-41],[66,-12],[55,36],[34,25]])
+  pair(0x4077a7,7,box(40,-33,16,45))
+  add(0x91dbea,8,[[-29,-45],[29,-45],[34,13],[0,61],[-34,13]])
+  add(0xe3fbff,10,[[0,57],[-30,12],[0,-17],[30,12]])
+  add(0x1d4266,12,box(-22,-30,44,18))
+  pair(0x5af2fc,14,box(3,-26,14,5))
+ }else if(stage===3){
+  // Caldera: furnace core inside a four-clawed siege frame.
+  add(0x51232c,2,box(-62,-18,124,40))
+  for(const d of [-1,1]){
+   pair(0x87352a,5,[[28,0],[43,-39*d],[78,-54*d],[63,0]])
+   pair(0xff8530,7,[[41,-18*d],[53,-36*d],[72,-47*d],[55,-25*d]])
+  }
+  for(const [r,color] of [[41,0x271620],[34,0xf65523],[29,0x622132],[18,0xffb223]])add(color,15-r/5,disk(0,0,r))
+  for(let i=0;i<5;i++)pair(0xffb045,15,box(37+i*5,-10,2,20))
+ }else{
+  // Eclipse: orbital ring, central eye and four detached blade tips.
+  for(let i=0;i<20;i++){
+   const a=i*Math.PI/10,b=a+.288,pt=(a,r)=>[r*Math.cos(a),r*.75*Math.sin(a)]
+   add(i%2?0x7057ce:0xdb53ce,7,[pt(a,46),pt(a,73),pt(b,73),pt(b,46)])
+  }
+  add(0x15152e,8,[[-81,0],[0,-24],[81,0],[0,24]])
+  pair(0x57faff,10,[[26,-8],[88,-4],[61,6],[27,7]])
+  add(0x7c4dcc,11,disk(0,0,27));add(0x150f31,14,disk(0,0,21))
+  add(0xff48b6,16,[[0,-35],[12,0],[0,35],[-12,0]])
+ }
+ return out
+}
 // Flat-shaded solid meshes. Local coordinates: +X starboard, -Y forward, +Z up.
 export function skyMesh(kind){
  const data=[],boss=kind>=3
@@ -34,20 +89,7 @@ export function skyMesh(kind){
   }
  }
  if(boss){
-  const paint=[0x53749a,0x674ca0,0x83a2c2,0x8c3c29,0x37407b][kind-3]
-  const trim=[0xffb12c,0xcb8aff,0x4df8ff,0xff6820,0xff4e99][kind-3]
-  const sweep=[0,15,-9,8,20][kind-3]
-  plate([[-68,-18],[-41,-35],[41,-35],[68,-18],[60,24],[0,37],[-60,24]],0,12,0x152844)
-  for(const side of [-1,1]){
-   const part=(pts,z,d,c)=>plate(pts.map(([x,y])=>[x*side,y]),z,d,c)
-   part([[13,-32],[53,-34],[76,-20+sweep],[64,27+sweep/2],[19,32]],6,8,paint)
-   part([[18,-24],[54,-23],[58,21],[17,23]],8,2,0x23354e)
-   part([[57,-25],[67,-17+sweep],[60,24],[55,20]],9,3,trim)
-   part([[20,-31],[49,-31],[46,-28],[22,-28]],10,1,0xe6f5ff)
-   for(let i=0;i<6;i++)part([[25,-18+i*6],[49,-18+i*6],[48,-15+i*6],[24,-15+i*6]],9,1,paint)
-  }
-  body([[-40,0,2,0],[-27,13,7,8],[15,17,8,10],[40,0,2,0]],paint)
-  plate([[-6,-22],[6,-22],[9,-10],[-9,-10]],19,2,trim)
+  for(const face of bossPlates(kind-3))plate(face.pts,face.z,5,face.color)
  }else{
   const paint=[0xf1f9ff,0xef5345,0xff9039,0xc94664][kind+1]
   const trim=kind<0?0x1468c5:0x391c39
@@ -124,6 +166,7 @@ export function skyRenderer(doc){
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
   gl.uniform3f(light,Math.sin(s.time*.62)*.62,-.52,1)
   for(const e of s.enemies){
+   if(e.ship||e.unit)continue
    if(e.kind===3)draw(3+s.stage,e.x,e.y,1,Math.sin(e.age)*.1,e.flash)
    else draw(e.kind,e.x,e.y,-[.58,.68,1.02][e.kind],Math.cos(e.age*1.5)*.48,e.flash)
   }

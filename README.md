@@ -8,15 +8,23 @@ Choose **Solo flight** or **Create squad**. For co-op, use the local Node server
 
 Drag anywhere in portrait orientation or use WASD / arrow keys. Guns fire automatically. Tap **Missiles** or press **Space** to launch four to twelve seekers. Dodge marked attack lanes before the countdown expires. Graze hostile shots to charge a defensive Pulse. Weapon capsules level up the squad's cannon, piercing laser, seeker count, drone escort and regenerating shield. Green crosses repair only the collecting pilot. Equipment carries to the next mission. A retry restores the starting equipment for that mission.
 
-| Mission | Boss | Original score |
-| --- | --- | --- |
-| Azure Strait | Carrier | Saltwind |
-| Thunderhead | Tempest | Static Front |
-| Glacier Run | Icebreaker | Glass Meridian |
-| Ember Rift | Caldera | Cinder Drive |
-| Neon Harbor | Eclipse | Afterimage |
+| Mission | Route | After wave 12 | Final boss | Original score |
+| --- | --- | --- | --- | --- |
+| Azure Strait | Sea patrol | Viper Squadron | Carrier | Saltwind |
+| Thunderhead | Air combat | Ghost Ace | Tempest | Static Front |
+| Glacier Run | Land assault | Glacier Express | Icebreaker | Glass Meridian |
+| Ember Rift | Land and sky | Hive Mother | Caldera | Cinder Drive |
+| Neon Harbor | Sea and sky | Citadel | Eclipse | Afterimage |
 
-After twelve waves, target the illuminated turrets, launchers and reactor in sequence. Hold missiles while the blue shield is up. Extra pilots increase formation size, armor, hostile fire rate and attack lanes. Squads of three or four also face flanking escorts. The report shows the team's accuracy, kills, damage and combo. Best scores are saved locally by mission and solo or squad mode.
+Each mission has 24 waves lasting 132 seconds in total, plus a mid-mission battle. Defeat the marked enemy group to resume the route. Patrol boats fire pairs, frigates guide shots, destroyers sweep the sky, cruisers fire five-shot spreads and submarines surface to launch guided missiles. Naval fire has a gold rim. Fly over ships, tanks, jeeps and depots safely or destroy them for points. Taking out a radar station silences its linked guns.
+
+Watch for strafing helicopters, cloaking fighters, fast interceptors, cluster bombers and evasive aces. Red drones dive at pilots. Shoot the mothership to stop reinforcements. Incoming attacks use visual markers and sound effects without spoken or written callouts. A destroyed enemy adds 3 Pulse points. A fully upgraded shield regenerates one charge every 10 seconds.
+
+Fighters weave in figure eights, cross in pairs and reverse direction before breaking away. Destroy every aircraft of one type in a wave to earn a capsule. Bombers and their escorts count separately. If one escapes, that group loses its drop. All pilots contribute to the same clear. Individual kills still earn points and Pulse charge. Surface targets and extra drones launched by carriers award no capsules. Clearing the mid-mission battle earns a repair.
+
+A dashed red lane counts down for 1.55 seconds. The solid beam lasts 0.9 seconds and hits each pilot inside it once, including late arrivals. It burns through brief hit immunity, spending one barrier charge first or taking one hull point. Move sideways until your center clears the lane.
+
+After wave 24, target the illuminated turrets, launchers and reactor in sequence. Hold missiles while the blue shield is up. Extra pilots increase formation size, armor, hostile fire rate and attack lanes. Squads of three or four also face flanking escorts. The report shows the team's accuracy, kills, damage and combo. Best scores are saved locally by mission and solo or squad mode.
 
 Skybreak renders aircraft with native WebGL when available and falls back to Canvas. The soundtracks use original synth scores, with denser boss arrangements. A worker renders audio in small sections when supported. Use the music and SFX buttons independently. No external assets or downloads are needed.
 

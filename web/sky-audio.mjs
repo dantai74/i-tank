@@ -109,7 +109,7 @@ export function flightAudio(getContext){
  function update(s){
   const ctx=getContext()
   if(!ctx||!music||s.status!=='play'){stop();return}
-  const boss=s.wave>12
+  const boss=s.bossActive
   if(track!==s.stage||variant!==boss){
    stop();track=s.stage;variant=boss;index=0;bank=new Map();pending.clear()
   }
@@ -166,6 +166,7 @@ export function flightAudio(getContext){
    voice('noise',2200,610,.36,.11)
   }
   if(kind==='power')for(const [i,f] of [525,790,1050].entries())voice('sine',f,f*1.015,.21,.105,i*.055)
+  if(kind==='beam'){voice('sawtooth',1120,90,.75,.08);voice('noise',7100,420,.83,.2)}
   if(kind==='warning')for(const i of [0,.24])voice('triangle',330,440,.21,.14,i)
  }
  return {update,fx,stop,get music(){return music},get sfx(){return sfx},
