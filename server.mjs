@@ -3,14 +3,16 @@ import {readFile} from 'node:fs/promises'
 import {randomUUID} from 'node:crypto'
 import {create,step,finalStage,nextMission} from './web/game.mjs'
 import {squadFlight,flightStep,sorties} from './web/flight.mjs'
+import {mahjongRequest} from './mahjong-room.mjs'
 const rooms=new Map()
 export async function handler(req,res){
  const url=new URL(req.url,'http://localhost'),q=url.searchParams,path=url.pathname
  res.setHeader('Access-Control-Allow-Origin','*')
  const send=(data,status=200)=>{res.writeHead(status);res.end(JSON.stringify(data))}
+ if(path==='/api/mahjong')return mahjongRequest(req,res)
  if(path==='/api/health')return send({ok:true})
  if(!path.startsWith('/api/')){
- if(!['/','/sky-audio.mjs','/sky3d.mjs','/flight.mjs','/game.mjs','/app.mjs','/index.html','/style.css','/config.js','/manifest.webmanifest','/tank-180.png','/tank-192.png','/tank-512.png'].includes(path))return send('Missing',404)
+ if(!['/','/offline.js','/sw.js','/mahjong.mjs','/sky-audio.mjs','/sky3d.mjs','/flight.mjs','/game.mjs','/app.mjs','/index.html','/style.css','/config.js','/manifest.webmanifest','/tank-180.png','/tank-192.png','/tank-512.png'].includes(path))return send('Missing',404)
  res.setHeader('Content-Type',path.endsWith('.png')?'image/png':path.endsWith('.webmanifest')?'application/manifest+json':path.endsWith('js')?'text/javascript':path.endsWith('css')?'text/css':'text/html')
  return res.end(await readFile('./web'+(path=='/'?'/index.html':path)))}
  let code=q.get('room'),r=rooms.get(code)

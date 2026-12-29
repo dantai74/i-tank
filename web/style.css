@@ -198,3 +198,289 @@ button svg{display:block;pointer-events:none}
 #brief #backGames{background:transparent;border:none;color:#badeff}
 #airLoadout{max-width:80%;text-align:center;color:#a5f9ee;font-size:3.4cqw;line-height:1.6}
 #airMusic{pointer-events:auto;background:#062846be;border-color:#ffffff66;font-size:2.8cqw;min-height:10cqw;padding:0 2cqw;border-radius:3cqw}
+
+/* Mahjong Club */
+@media(orientation:landscape){
+ .games{grid-template-columns:repeat(3,minmax(0,1fr));gap:1.5vw}
+ .gameName{font-size:clamp(15px,min(2.8vw,4.5dvh),27px)}
+ .details{font-size:clamp(10px,1.55vw,14px)}
+}
+@media(orientation:portrait){
+ #hangar{width:min(88vw,42dvh,420px)}
+ .cabinet{padding-bottom:1dvh}
+ .games{gap:1.2dvh}
+ .cabinet .cart{height:16dvh;object-fit:cover}
+ .gameName{font-size:2.6dvh}
+ .details{font-size:1.65dvh}
+}
+.mahArt{background:radial-gradient(ellipse,#248166,#073c35);display:flex;align-items:center;justify-content:center;gap:2%;container-type:inline-size}
+.mahArt b{background:linear-gradient(130deg,#fffef0,#efdbb2);color:#253867;border-radius:10%;padding:5% 2%;font:900 16cqw serif;box-shadow:0 5px #b4a17d,0 9px #10594b,0 16px 14px #032c29;transform:rotate(-10deg)}
+.mahArt b:nth-child(2){color:#c33;transform:translateY(-9%)}
+.mahArt b:last-child{color:#077451;transform:rotate(10deg)}
+#pickMahjong .gameName{color:#84f3bb}
+#mahjong{width:min(100vw,1080px);height:100dvh;display:flex;flex-direction:column;gap:1.4dvh;padding:max(9px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right),env(safe-area-inset-left)) max(10px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 40%,#176350,#07342e 82%);font:600 clamp(12px,1.65vw,16px)/1.35 system-ui;color:#fff7db;text-align:center;overflow:auto;touch-action:pan-y}
+#mahjong button{touch-action:manipulation}
+.mjBar,.mjSeats,.mjActions,.mjHand,.mjMini,.mjMini>div{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap}
+.mjBar,.mjSeats{justify-content:space-between}
+.mjBar button,.mjActions button,.mjHelp button{border:1px solid #bde7c04a;background:#052e2b;color:#def4d9;padding:.65em .85em;border-radius:12px;min-height:36px}
+#mahjong .gold{background:#ffdb84;color:#332312}
+.mjSeats>div{width:32%;color:#b1e3cf;font-size:.9em}
+.mjCenter{flex:1;min-height:145px;display:grid;grid-template-rows:auto auto minmax(0,auto);grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;gap:6px;overflow:hidden}
+.mjCenter>small{letter-spacing:.12em;color:#f3cf86}
+.mjTile{flex:none;display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;flex-direction:column;width:clamp(28px,5.9vw,59px);aspect-ratio:.74;background:linear-gradient(120deg,#fffff4,#f8e9c7);border:0;border-radius:12%;box-shadow:0 3px #b9a57f,0 6px #12876d,0 8px 6px #001b1b88;color:#164484;padding:0;font:900 clamp(15px,3.3vw,32px)/1.1 system-ui}
+.mjTile small{font:800 clamp(8px,1.2vw,12px) system-ui}
+.mjTile.suit1{color:#087050}
+.mjTile.suit2{font-size:clamp(12px,2.35vw,24px)}
+.mjTile.suit3{color:#312945}
+.mjHand{gap:4px;margin:8px auto}
+.mjTile.raised{transform:translateY(-8px);outline:3px solid #ffbf4d}
+.mjMini{gap:3px;max-width:100%}
+.mjMini .mjTile{width:23px;font-size:11px;box-shadow:none}
+.mjMini small{font-size:7px}
+.mjRiver{--base:clamp(29px,7.45vw,37px);--riverTile:var(--base);width:100%;min-height:0;overflow-y:auto;touch-action:pan-y;display:grid;align-content:start;gap:5px;padding:3px}
+.mjRiver.compact{--riverTile:calc(var(--base)*.9)}
+.mjRiver.dense{--riverTile:calc(var(--base)*.8)}
+.mjRow{display:grid;grid-template-columns:54px 1fr;align-items:start;text-align:left;background:#02292159;border-radius:7px;padding:4px}
+.mjRow>span{color:#e8d5a0;font-size:11px;line-height:var(--riverTile)}
+.mjRow>div{display:flex;flex-wrap:wrap;gap:5px 3px}
+.mjRow button{display:flex;background:none;border:none;padding:0}
+.mjZoom{position:fixed;inset:0;z-index:20;background:#021914e8;border:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-size:18px}
+.mjZoom .mjTile{width:min(42vw,34dvh,175px);font-size:min(21vw,17dvh,86px)}
+.mjZoom .suit2{font-size:min(16vw,13dvh,66px)}
+.mjZoom .mjTile small{font-size:min(6vw,5dvh,24px)}
+@media(orientation:landscape){.mjRiver{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mjRiver .mjTile{width:var(--riverTile);font-size:calc(var(--riverTile)*.54);box-shadow:0 2px #baa984}
+.mjRiver .suit2{font-size:calc(var(--riverTile)*.4)}
+.mjRiver small{font-size:calc(var(--riverTile)*.26)}
+.mjNote{color:#ffedbb;max-width:660px;align-self:center}
+.mjActions{min-height:40px}
+.mjHelp{max-width:540px;margin:auto;text-align:left;font-size:1.08em;touch-action:pan-y}
+.mjHelp button{margin:4px}
+@media(orientation:portrait){
+ .mjHand{max-width:84vw;gap:12px 4px}
+ .mjHand .mjTile{width:10.7vw;font-size:5.7vw}
+ .mjHand .suit2{font-size:4.2vw}
+ .mjHand small{font-size:2.5vw}
+ .mjBar button{padding:.55em}
+}
+@media(max-height:500px){
+ #mahjong{gap:3px;font-size:12px}
+ .mjRiver{--base:27px}
+ .mjHand .mjTile{width:min(5.8vw,12dvh)}
+ .mjCenter{gap:2px}
+}
+.mjTile svg{width:79%;height:auto}
+.mjMini .suit2{font-size:9px}
+.mjMini .mjTile{height:31px}
+.mjHand .mjTile{padding:0}
+.mjHand .incoming{transform:translateY(-8px);outline:2px solid #73ffe2}
+.mjHand .incoming.raised{transform:translateY(-12px);outline:3px solid #ffbf4d}
+@media(orientation:portrait){.mjHand{row-gap:20px}}
+.mjMini .mjTile.mjBack{background:linear-gradient(135deg,#319c82,#105044);border:2px solid #d6c69a}
+
+.mjBar button{flex:1;white-space:nowrap;padding:.35em .2em}
+.mjBar [lang],.mjActions [lang],.mjHelp [lang]{font-weight:850;color:#ffdd96}
+.mjBar [lang]{display:block}
+#mahjong .gold [lang]{color:inherit}
+.mjGallery{background:#073c34;color:#fff8dc;border:1px solid #689982;border-radius:20px;width:min(96vw,900px);max-width:96vw;max-height:94dvh;padding:0 16px 22px;touch-action:pan-y;overscroll-behavior:contain}
+.mjGallery::backdrop{background:#001d1bdb}
+.mjGalleryTop{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:12px 0;background:#073c34;color:#ffdb84}
+.mjGalleryTop button{background:#ffdb84;color:#352707;border:none}
+.mjGallery h3{color:#ffdb84;border-bottom:1px solid #ffffff32;padding-bottom:5px;text-align:left}
+.mjSheet{display:grid;grid-template-columns:repeat(9,1fr);gap:12px 6px}
+.mjSheet button{display:grid;justify-items:center;gap:10px;background:none;border:0;padding:0;min-width:0}
+.mjSheet .mjTile{width:min(8vw,76px);font-size:min(4.5vw,42px)}
+.mjSheet .suit2{font-size:min(3vw,30px)}
+.mjSheet small{font-size:min(1.55vw,14px)}
+.mjGallery .mjZoom{width:100%;height:100%;color:#fff7dc}
+@media(max-width:640px){
+ .mjSheet{grid-template-columns:repeat(5,1fr)}
+ .mjSheet .mjTile{width:15vw;font-size:8vw}
+ .mjSheet .suit2{font-size:6vw}
+ .mjSheet small{font-size:2.8vw}
+ #mahjong .mjBar button{font-size:clamp(10px,2.8vw,13px);padding:4px 1px}
+}
+.mjTile.suit2,.mjTile.suit3{color:#143e86}
+.mjTile .mjWan,.mjTile.redDragon{color:#c11823}
+.mjTile.greenDragon{color:#007340}
+.mjTile.bonusTile{color:#164d40}
+.mjFlower{display:inline-flex;border-radius:4px}
+.mjFlower.matched{outline:2px solid #ffd17c}
+.mjMini .bonusTile small{font-size:9px}
+.mjPicker{margin:auto;width:min(100%,490px);padding:12px}
+.mjPicker h2{margin:0;color:#ffdf99;font-size:clamp(21px,4dvh,34px)}
+.mjPicker p{color:#c0edda;margin:8px 0 16px}
+.mjPresets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px}
+.mjPicker button{background:#082e2c;border:1px solid #82c7ab66;border-radius:14px}
+.mjPresets button{padding:8px 0;font-size:clamp(10px,2.7vw,14px);background:linear-gradient(#216556,#0d433c)}
+.mjPresets .mjFavorite{border-color:#ffdb84;box-shadow:inset 0 0 0 1px #ffdb84}
+.mjPresets span{display:block;font-size:clamp(30px,7dvh,50px);line-height:1.3}
+.mjIdentity{display:flex;justify-content:center;align-items:center;gap:5px}
+.mjIdentity small{display:block}
+.mjAvatar{display:inline-grid;place-items:center;background:#032922;border:1px solid #debf77;border-radius:50%;font-size:clamp(17px,3dvh,26px);width:1.6em;height:1.6em;letter-spacing:0}
+.mjCenter .mjAvatar{font-size:16px}
+@media(orientation:landscape) and (max-height:520px){
+ .mjPicker{width:min(100%,620px);padding:0}
+ .mjPresets{grid-template-columns:repeat(6,1fr);margin-bottom:9px}
+ .mjPicker p{margin:3px 0 7px}
+ .mjPresets button{padding:4px 0;font-size:11px}
+}
+
+/* Mahjong scoring and settlement */
+.mjEstimate{display:block;color:#90e2c7;margin-top:3px;font-size:.88em}
+.mjReceipt,.mjHelp{width:min(100%,580px);margin:0 auto;padding:6px 6px 20px;line-height:1.5}
+.mjReceipt h2,.mjGuide h2{color:#ffda84;font-size:1.7em;margin:6px 0}
+.mjReceipt h3,.mjGuide h3{margin-bottom:0;color:#ffe4a5}
+.mjReceipt p{margin:4px 0 10px}
+.mjWinning{gap:10px;margin:16px auto}
+.mjWinning .mjTile,.mjProof .mjTile{height:auto;width:clamp(28px,6vw,37px);font-size:17px}
+.mjWinning .suit2,.mjProof .suit2{font-size:12px}
+.mjProof{padding:10px;margin-bottom:8px;background:#16493d;border:1px solid #e9c16e;border-radius:10px}
+#mahjong table{width:100%;border-collapse:collapse;text-align:right;background:#062e2a99;font-variant-numeric:tabular-nums;margin:12px 0}
+#mahjong caption{font-weight:800;color:#f6d596;text-align:left;padding:6px 0}
+#mahjong th,#mahjong td{padding:6px 8px;border-bottom:1px solid #fff2}
+#mahjong th:first-child,#mahjong td:first-child{text-align:left}
+#mahjong th{color:#9cdec9}
+#mahjong td:last-child{color:#ffdf98}
+#mahjong details{text-align:left;border-bottom:1px solid #ffffff24}
+#mahjong summary{cursor:pointer;padding:11px 0}
+#mahjong summary b{float:right;color:#ffdf98}
+.mjExample{background:#102f2b;border-left:3px solid #ebc579;border-radius:6px;padding:12px;color:#e2f4ec}
+.mjExample b{color:#ffe099}
+.mjContinue{position:sticky;bottom:0;padding:10px;background:#07342ef5}
+.mjContinue button{width:100%;min-height:44px}
+#mahjong:has(.mjHelp,.mjReceipt) .mjBar{position:sticky;top:0;background:#07342e;z-index:3}
+.mjGuide{scroll-margin-top:68px}
+
+/* Parallel rulebook with a single shared tile rack per example. */
+#mahjong .mjHelp{width:100%;max-width:980px;align-self:center;font-size:clamp(13px,1.6vw,16px)}
+.mjPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(14px,4vw,40px);position:relative}
+.mjPair::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:#c4ead32e;pointer-events:none}
+.mjPair>*{min-width:0;overflow-wrap:anywhere;margin:.55em 0}
+#mahjong .mjPair [lang]{color:inherit;font-weight:500}
+#mahjong .mjPair [lang=zh-HK]{line-height:1.68;font-family:"PingFang HK","Noto Sans TC",system-ui,sans-serif}
+#mahjong .mjPair :is(h2,h3,b)[lang]{color:#ffdd96;font-weight:800}
+#mahjong .mjPair h2{font-size:1.4em}
+#mahjong .mjGuide summary{display:block;list-style:none;padding:0}
+.mjGuide summary::-webkit-details-marker{display:none}
+#mahjong .mjGuide summary span{display:flex;justify-content:space-between;align-items:center;gap:4px;font-weight:700}
+.mjGuide summary b{white-space:nowrap;font-size:.9em}
+.mjGuide summary span:first-child::before{content:"+";color:#a3e5c7}
+.mjGuide details[open] summary span:first-child::before{content:"−"}
+.mjGuide summary span:first-child b{margin-left:auto}
+#mahjong .mjGuide table{margin:0;line-height:1.5}
+#mahjong .mjGuide :is(td,th){padding:5px 3px}
+.mjSample{display:flex;flex-wrap:wrap;gap:11px;justify-content:center;align-items:center;padding:14px 6px;margin:8px 0 14px;background:#062922;border-radius:10px}
+.mjSample>div{display:flex;gap:3px}
+.mjSample>div>span{display:flex;border-radius:12%}
+.mjSample .mjTile{width:clamp(31px,5.35vw,52px);font-size:clamp(15px,2.8vw,27px);box-shadow:0 3px #bcab88}
+.mjSample .suit2{font-size:clamp(12px,2.1vw,21px)}
+.mjSample .mjTile small{font-size:clamp(8px,1.05vw,11px)}
+.mjSample .mjMarked{outline:2px solid #ffbf32;box-shadow:0 0 9px #e3b53688}
+@media(max-width:560px){
+ #mahjong .mjHelp{padding-inline:0}
+ #mahjong .mjGuide table{font-size:clamp(10px,2.8vw,13px)}
+ #mahjong .mjGuide :is(td,th){padding:5px 1px}
+ #mahjong .mjGuide th{height:3.6em;line-height:1.2}
+ .mjGuide .mjExample{padding:8px}
+ .mjSample{gap:10px 7px}
+ .mjSample .mjTile{width:clamp(28px,8.3vw,40px)}
+}
+
+/* Mahjong match controls */
+.mjModes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px auto}
+.mjModes button{padding:.6em .25em;font-size:clamp(11px,2.7vw,14px)}
+.mjModes button[aria-pressed=true]{color:#ffdc94;border-color:#ffdc94;background:#244639}
+.mjModes small{display:block;margin-top:3px}
+.mjMatch{display:flex;align-items:center;justify-content:space-between;gap:4px;color:#ffdf95;font-size:clamp(11px,1.7vw,15px);font-variant-numeric:tabular-nums}
+.mjMatch button{background:#0a4035;color:#def4d9;border-color:#bde7c04a;padding:.48em .7em}
+.mjDice{display:inline-block;color:#fff3cb;letter-spacing:3px;font:26px/1.1 system-ui}
+@keyframes mjRoll{0%{transform:translateY(-6px) rotate(-25deg) scale(.6)}35%{transform:rotate(12deg) scale(1.15)}65%{transform:rotate(-7deg)}100%{transform:none}}
+@media(prefers-reduced-motion:no-preference){.mjDice.rolling{animation:mjRoll .65s ease-out}}
+@media(max-height:500px){
+ .mjModes{margin:4px auto}
+ .mjModes button{padding:3px}
+ .mjModes small{display:inline;margin-left:5px}
+ .mjMatch button{padding:4px 8px}
+ .mjDice{font-size:20px}
+ #mahjong .mjCenter{min-height:105px}
+ .mjSeats>div{font-size:10px}
+}
+.mjModes.mjPayments{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+/* Match setup */
+.mjHouse{margin:10px auto;padding:0 12px 8px;border-radius:14px;background:#032e28aa;text-align:left}
+.mjHouse summary{color:#ffe3a2;text-align:center}
+.mjHouse>div{padding:9px 0;border-top:1px solid #ffffff22}
+.mjHouse>div>div{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
+.mjHouse>div button{flex:1;padding:8px 5px;min-height:39px;font-size:12px}
+.mjHouse button[aria-pressed=true]{color:#241a0c;background:#ffe19e}
+.mjHouse>button{margin:8px 0}
+.mjWild{position:relative}
+.mjWild::after{content:'百搭';position:absolute;top:-7px;right:-3px;background:#761447;color:#fff3cd;border:1px solid #ffd69b;padding:2px;font:800 10px/1 system-ui;border-radius:5px}
+.mjActiveRules{background:#092f29;padding:0 10px}
+.mjReceipt .mjReceipt{width:100%;padding-inline:0}
+
+.mjDifficulty{padding:10px 0;color:#ffdf99;border-block:1px solid #f4ffe12b}
+.mjDifficulty>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:6px 0}
+.mjDifficulty button{font-size:clamp(11px,2.7vw,14px);padding:6px 0;border-radius:10px;color:#e0f8eb}
+.mjDifficulty button span{display:block}
+.mjDifficulty [aria-pressed=true]{background:#ffdc94;color:#2d270d}
+.mjDifficulty small{color:#b1e3cf}
+@media(max-height:500px){
+ .mjDifficulty{padding:4px 0}
+ .mjDifficulty>div{margin:3px 0}
+ .mjDifficulty button span{display:inline;margin-right:3px}
+}
+
+/* Mahjong Club · friends and table finishes */
+.mjNetButtons,.mjConnect{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:7px;margin:12px auto}
+.mjPicker input{width:min(180px,48vw);min-height:44px;border:1px solid #b3dacf80;border-radius:12px;background:#001b1bc9;color:white;font:600 16px system-ui;padding:9px;touch-action:manipulation;user-select:text;-webkit-user-select:text}
+#mjNick{margin:10px 0}
+#mjCode{width:124px;text-transform:uppercase;text-align:center;letter-spacing:.06em}
+#mjStatus{display:block;color:#ffe2a0}
+.mjRoomCode{font:bold clamp(32px,9vw,50px) monospace;letter-spacing:.13em;color:#ffdc88;user-select:all;-webkit-user-select:all}
+.mjRoomMeta{font-size:12px;color:#ffe1a1;letter-spacing:.07em}
+.mjPresets button[aria-pressed=true],.mjStyle button[aria-pressed=true]{border-color:#ffdb84;box-shadow:inset 0 0 0 1px #ffdb84}
+.mjStyle{width:min(470px,94vw);text-align:center}
+.mjStyle button{padding:10px;font-size:14px;min-height:44px;margin:3px}
+#mahjong[data-felt],.mjStyle [data-felt]{background:repeating-linear-gradient(45deg,transparent 0 2px,#ffffff04 2px 3px),radial-gradient(ellipse at 50% 42%,var(--light,#196e59),var(--edge,#052e26) 84%)}
+[data-felt=blue]{--light:#254d7d;--edge:#0b152e}
+[data-felt=ruby]{--light:#85344e;--edge:#310e23}
+#mahjong:is([data-felt=ruby],[data-felt=blue]) :is(.mjBar,.mjMatch,.mjActions,.mjPicker) button:not(.gold,[aria-pressed=true]){background:var(--edge);border-color:#f2dba751}
+.mjAvatar{position:relative;background:radial-gradient(at 40% 25%,hsl(var(--h) 56% 51%),hsl(var(--h) 61% 18%) 77%);box-shadow:0 2px 5px #0006,inset 0 0 0 2px #fff2}
+.mjAvatar:after{content:attr(data-sign);position:absolute;bottom:-3px;right:-4px;font:800 10px/14px serif;color:#ffebaf;background:#a52c22;border-radius:4px;border:1px solid #edbf67;width:14px;text-align:center}
+.mjIdentity span:last-child{overflow-wrap:anywhere;min-width:0}
+.mjIdentity .mjAvatar{flex:none}
+.mjMatch{flex-wrap:wrap}
+.mjShuffle,.mjBurst{position:fixed;pointer-events:none;inset:0;z-index:6;overflow:hidden;display:grid;place-items:center;animation:mjFade .85s both}
+.mjShuffle i,.mjBurst i{position:absolute}
+.mjShuffle i{width:28px;height:39px;border:3px solid ivory;border-radius:5px;background:repeating-linear-gradient(45deg,#077560 0 3px,#0e8871 3px 6px);box-shadow:0 4px #c8ad75,0 7px 8px #0006;animation:mjMix .65s ease-in-out both}
+[data-motion=deal] .mjHand .mjTile{animation:mjDeal .26s backwards}
+[data-motion=discard] .mjCenter>div:nth-child(2)>.mjTile{animation:mjDrop .23s ease-out}
+:is([data-motion=Pung],[data-motion=Kong],[data-motion=Chow]) .mjCalled:last-child{animation:mjCall .43s both}
+.mjBurst{animation-duration:1.65s}
+.mjBurst i{width:7px;height:13px;background:#ffce62;animation:mjSpark 1.25s ease-out both;animation-delay:calc(var(--n)*9ms)}
+.mjBurst i:nth-child(even){background:#fff8d0;border-radius:50%}
+.mjBurst i:nth-child(3n){background:#fb7756}
+.mjRare{background:repeating-conic-gradient(#ffcc5526 0deg 5deg,transparent 5deg 12deg);animation-duration:2.1s}
+.mjRare b{font:900 28px serif;background:#881f28;border:double 5px #ffda80;color:#fff1b6;border-radius:45px;padding:12px 25px;box-shadow:0 0 42px #ffc74c99}
+@keyframes mjFade{0%,100%{opacity:0}15%,68%{opacity:1}100%{visibility:hidden}}
+@keyframes mjMix{from{transform:rotate(calc(var(--n)*30deg)) translateY(115px)}55%{transform:rotate(calc(var(--n)*60deg)) translateY(28px)}to{transform:translateX(calc((var(--n) - 5.5)*24px))}}
+@keyframes mjDeal{from{opacity:0;translate:0 -55px;rotate:-12deg}}
+@keyframes mjDrop{from{opacity:0;translate:0 -22px;rotate:9deg}}
+@keyframes mjCall{from{scale:.6;translate:0 -22px}55%{scale:1.22;filter:drop-shadow(0 0 9px gold)}}
+@keyframes mjSpark{from{transform:rotate(calc(var(--n)*137deg)) translateY(20px)}to{transform:rotate(calc(var(--n)*137deg)) translateY(56vmax) rotate(320deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){
+ #mahjong *{animation:none!important;transition:none!important}
+ .mjShuffle,.mjBurst{display:none}
+}
+.mjAway{padding:5px;background:#001b20aa;border-radius:10px;overflow-wrap:anywhere}
+.mjAway button{margin:3px;padding:10px;font-size:13px;background:#ffdc8b;color:#352707}
+.mjRow>span{overflow-wrap:anywhere}
+
+#hangar{max-height:100dvh;overflow-y:auto;touch-action:pan-y;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+#travel{margin:clamp(8px,1.6dvh,18px) auto 0;display:flex;align-items:center;justify-content:center;gap:12px;color:#bfccdd;font:500 12px/1.35 system-ui;text-align:left}
+#downloadArcade{flex:none;border:1px solid #88dbff66;background:#132b40;color:#98e8ff;border-radius:18px;min-height:44px;padding:8px 13px;font:700 14px system-ui;touch-action:manipulation}
+#downloadArcade:disabled{opacity:.55}
+@media(orientation:portrait){#hangar:has(#travel:not([hidden])) .cart{height:14dvh}}

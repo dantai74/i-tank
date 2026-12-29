@@ -348,5 +348,10 @@ test('fast fighters cross the screen and return before exiting',()=>{
  assert.ok(lead.x>340&&lead.y<400)
  for(let i=0;i<92;i++)flightStep(s,1/60)
  assert.ok(lead.x<60&&lead.y<400)
- assert.doesNotMatch(readFileSync('i-tank.html','utf8'),/speechSynthesis|SpeechSynthesisUtterance/)
+})
+test('the standalone arcade keeps voice calls exclusive to Mahjong',()=>{
+ const arcade=readFileSync('i-tank.html','utf8')
+ const mahjong=readFileSync('web/mahjong.mjs','utf8').replaceAll('export ','')
+ assert.ok(arcade.includes(mahjong),'Rebuild the standalone arcade with node build.mjs')
+ assert.doesNotMatch(arcade.replace(mahjong,''),/speechSynthesis|SpeechSynthesisUtterance/)
 })

@@ -1,6 +1,69 @@
 # Pocket Arcade
 
-Open **i-tank.html** directly to choose either game for solo play. Run `node build.mjs` after changing web sources to refresh this self-contained file. Run `node --test` with Node 24.2 or later. No package installation required.
+Open **i-tank.html** directly to choose any of the three games for solo play. Run `node build.mjs` after changing web sources to refresh this self-contained file. Run `node --test` with Node 24.2 or later. No package installation required.
+
+## Offline travel
+
+While connected, open the arcade on the device you will take with you. On iPhone, use Safari’s **Share → Add to Home Screen**, then open Pocket Arcade from that icon before downloading. Tap **Save offline** on the game chooser and wait for **Offline ready · All 3 solo games**. Turn on airplane mode, close the arcade and reopen it from the same icon to check before leaving.
+
+The download covers i-Tank, Skybreak and Mahjong Club, including their local graphics, music and effects. Play solo or against Mahjong computers. Rooms need a connection. Cantonese calls need a locally available voice. Tap **Update offline** while connected to refresh your saved version. Browser storage can be cleared or evicted, so check readiness before each trip. The standalone **i-tank.html** is also self-contained on computers.
+
+## Mahjong Club v0.6
+
+### Friends tables · v0.5
+
+Choose the house rules and computer strength, tap **好友桌 · Play online**, enter your nickname, choose a portrait and tap **Host**. Friends enter the six-character code and tap **Join**. Once two to four people are seated, the host starts the match. Computers fill unoccupied seats. The server deals, checks moves, scores the hand and sends each browser its own concealed tiles. Solo saves stay separate.
+
+A disconnected seat is reserved for 60 seconds. The active host can then choose **Let computer play** or **Wait another minute**, repeatedly if needed. If the host disconnects, the next connected player takes over hosting. Connected players have 30 seconds to answer claims. An offline player's unanswered claim stays open pending reconnection or takeover. Choose **Rejoin** in the same browser tab to reclaim your seat, even after computer takeover. Rooms are held in one Node process and expire after 30 minutes without requests or when the server restarts.
+
+### Table style · v0.6
+
+Open **牌桌 · Style** before or during play to choose Jade, Midnight or Ruby. Tap the speaker at the table to mute or restore all Mahjong audio. Style also has separate controls for tile sounds and voice calls. Tile sounds default to on. Optional Cantonese calls require a Cantonese speech voice on the device. Display and audio preferences stay local. The table animates the shuffle, deal, discards, calls and wins, with an extra celebration at 10 or more uncapped faan. System reduced-motion preferences suppress the effects.
+
+### Solo play and rules
+
+Choose a preset and tap a zodiac avatar to play against three computer opponents. Beginner opens with a guided hand. Tap **Hint** to select a suggested discard, then **Discard** to confirm. You can also tap a tile twice. **全牌 · Tiles** shows all 42 tile designs. **玩法 · Rules** pauses the game and opens a parallel English and Traditional Chinese guide with examples.
+
+| Preset | Minimum | Cap | Opponents | Coach |
+| --- | ---: | ---: | --- | --- |
+| Beginner | 0 | 8 | Beginner | On |
+| Standard | 3 | 8 | Regular | On |
+| Advanced | 3 | 13 | Expert | Off |
+
+Before choosing an avatar, open **自訂規則 · House Rules**. A match keeps the rules it started with, including when resumed. Your browser remembers the last setup. **Reset to preset** restores defaults.
+
+| Setting | Choices |
+| --- | --- |
+| Minimum / maximum faan | 0, 1, 3 or 5 / 8, 10, 13 or unlimited |
+| Flowers | Traditional, disabled (136 tiles), or wild |
+| Wildcards | None, White Dragon or flowers and seasons |
+| Seven Pairs | Optional 4 faan for seven distinct concealed pairs |
+| Multiple winners | Allow more than one win on one discard or robbed Kong |
+| Responsibility | The player supplying the fourth exposed group pays the entire self-draw bill |
+| Repeat dealer | None, add one faan, or double the payout on a retained dealer win |
+| Length | Single hand, East only, half (East and South), or full |
+| Starting balance | 500, 1,000, 2,000 or 5,000 per player |
+
+Wildcards stay in the hand and can substitute for missing tiles at completion. The receipt shows each substitution. Wildcards cannot be claimed from discards or used in declared groups. Flower and season bonuses, including no flowers, are off when flowers are wild or disabled. The two flower settings stay synchronized. With multiple winners, each hand pays separately and the discarder covers co-winners’ shares. With no cap, the base doubles every two faan beyond 13 and special limit hands count as 13.
+
+You start as East. Two dice cut the shuffled wall. East starts with 14 tiles and stays dealer after a win or draw. A win by another player passes the deal to the next seat. Four dealer changes complete a round. Play East, South, West and North for a full match. Shorter matches stop at the selected round boundary or after one deal. Scores and avatars stay with the players. **紀錄 · History** shows rankings and past hands. The highest score after the last North dealer change wins.
+
+Choose **對手實力 · Opponents** before selecting your avatar, or tap the current difficulty in the top bar to cycle all three opponents through four levels during play. Your chosen strength overrides the preset default and is remembered locally. Coaching and scoring remain independent.
+
+| Strength | Strategy |
+| --- | --- |
+| Beginner 初級 | Keeps obvious connections but sometimes makes mistakes. |
+| Regular 中級 | Keeps pairs and adjacent tiles. |
+| Expert 高級 | Considers distance to a ready hand, scoring patterns, useful draws and minimum faan before claiming. |
+| Master 大師 | Also weighs visible threats, points, remaining wall size and whether to protect a lead or chase a higher payout. |
+
+With coaching on, select a discard to preview waits and estimated faan. **Hint** highlights a suggested discard and explains the choice. Unseen counts deduct your tiles, discards, and declared groups. They include tiles hidden in opponents’ hands. Self-draw-only waits are labeled. The coach flags risky discards and calls that could break a scoring pattern. These are estimates based on the same public information available to the opponents.
+
+A single solo match saves automatically in this browser when local storage is available. Choose **繼續 · Resume** on the same device and site. Starting a new match replaces the saved game. Opening the standalone file and playing on GitHub Pages use separate storage.
+
+The 144-tile set supports Chow, Pung, exposed and concealed Kongs, added Kongs, robbing a Kong, Thirteen Orphans and Nine Gates. The eight flowers and seasons are revealed and replaced from the back of the wall. Gold outlines mark seat matches (1 East, 2 South, 3 West, 4 North). No flowers earns 1 faan, each seat match earns 1 and a complete quartet earns 2 instead of its seat match.
+
+By default each player starts with 1,000 points. Base values for 0 through 8 faan are 1, 2, 4, 8, 16, 24, 32, 48 and 64. Advanced extends the house table through 13 with 96, 128, 192, 256 and 384. Choose the payment rule before selecting an avatar. **Split payment** (default) charges the discarder twice the base and each other opponent once. **Discarder pays all** charges only the discarder four times the base. This also applies to robbing a Kong. Saved matches retain their original rule. On self-draw all opponents pay double. Draws transfer no points. Tap an award in the results to see its explanation and the tiles that earned it.
 
 ## Skybreak
 

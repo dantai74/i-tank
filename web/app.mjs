@@ -1,3 +1,4 @@
+import {mountMahjong} from './mahjong.mjs'
 import {create,step,drive,colors,zones,items,roles,skills,upgrades,bosses,armorColor,nextMission,finalStage} from './game.mjs'
 import {mountFlight} from './flight.mjs'
 const $=s=>document.querySelector(s),screenCtx=$('#tank canvas').getContext('2d'),menu=$('#menu'),pad=$('#pad'),fire=$('#fire')
@@ -726,3 +727,5 @@ function openTank(){
 }
 if(document.getElementById?.('hangar'))arcade=mountFlight(document,openTank,()=>audio)
 else openTank()
+
+if(document.getElementById?.('pickMahjong'))mountMahjong(document)
