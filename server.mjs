@@ -5,10 +5,25 @@ import {create,step,finalStage,nextMission} from './web/game.mjs'
 import {squadFlight,flightStep,sorties} from './web/flight.mjs'
 import {mahjongRequest} from './mahjong-room.mjs'
 const rooms=new Map()
+let tileRecording
+async function loadRecording(){
+ const response=await fetch('https://orangefreesounds.com/wp-content/uploads/2025/05/Mahjong-tiles-sound-effect.mp3',{signal:AbortSignal.timeout(9000)})
+ if(!response.ok||!response.headers.get('content-type')?.startsWith('audio/'))throw Error('Recording unavailable')
+ return Buffer.from(await response.arrayBuffer())
+}
 export async function handler(req,res){
  const url=new URL(req.url,'http://localhost'),q=url.searchParams,path=url.pathname
  res.setHeader('Access-Control-Allow-Origin','*')
  const send=(data,status=200)=>{res.writeHead(status);res.end(JSON.stringify(data))}
+ if(path==='/tiles.mp3'){
+  try{
+   tileRecording??=loadRecording()
+   const bytes=await tileRecording
+   res.setHeader('Content-Type','audio/mpeg')
+   res.setHeader('Cache-Control','public, max-age=86400')
+   return res.end(bytes)
+  }catch{tileRecording=null;return send('Recording unavailable',503)}
+ }
  if(path==='/api/mahjong')return mahjongRequest(req,res)
  if(path==='/api/health')return send({ok:true})
  if(!path.startsWith('/api/')){

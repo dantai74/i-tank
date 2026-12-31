@@ -225,7 +225,7 @@ button svg{display:block;pointer-events:none}
 .mjBar button,.mjActions button,.mjHelp button{border:1px solid #bde7c04a;background:#052e2b;color:#def4d9;padding:.65em .85em;border-radius:12px;min-height:36px}
 #mahjong .gold{background:#ffdb84;color:#332312}
 .mjSeats>div{width:32%;color:#b1e3cf;font-size:.9em}
-.mjCenter{flex:1;min-height:145px;display:grid;grid-template-rows:auto auto minmax(0,auto);grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;gap:6px;overflow:hidden}
+.mjCenter{flex:1;min-height:145px;display:grid;grid-template-rows:auto minmax(0,auto);grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;gap:6px;overflow:hidden}
 .mjCenter>small{letter-spacing:.12em;color:#f3cf86}
 .mjTile{flex:none;display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;flex-direction:column;width:clamp(28px,5.9vw,59px);aspect-ratio:.74;background:linear-gradient(120deg,#fffff4,#f8e9c7);border:0;border-radius:12%;box-shadow:0 3px #b9a57f,0 6px #12876d,0 8px 6px #001b1b88;color:#164484;padding:0;font:900 clamp(15px,3.3vw,32px)/1.1 system-ui}
 .mjTile small{font:800 clamp(8px,1.2vw,12px) system-ui}
@@ -457,7 +457,7 @@ button svg{display:block;pointer-events:none}
 .mjShuffle i,.mjBurst i{position:absolute}
 .mjShuffle i{width:28px;height:39px;border:3px solid ivory;border-radius:5px;background:repeating-linear-gradient(45deg,#077560 0 3px,#0e8871 3px 6px);box-shadow:0 4px #c8ad75,0 7px 8px #0006;animation:mjMix .65s ease-in-out both}
 [data-motion=deal] .mjHand .mjTile{animation:mjDeal .26s backwards}
-[data-motion=discard] .mjCenter>div:nth-child(2)>.mjTile{animation:mjDrop .23s ease-out}
+[data-motion=discard] .mjLatest>.mjTile{animation:mjDrop .23s ease-out}
 :is([data-motion=Pung],[data-motion=Kong],[data-motion=Chow]) .mjCalled:last-child{animation:mjCall .43s both}
 .mjBurst{animation-duration:1.65s}
 .mjBurst i{width:7px;height:13px;background:#ffce62;animation:mjSpark 1.25s ease-out both;animation-delay:calc(var(--n)*9ms)}
@@ -492,7 +492,7 @@ button svg{display:block;pointer-events:none}
 .mjLatest>.suit2{font-size:calc(var(--latest,clamp(42px,7dvh,65px))*.40)}
 #mahjong[data-clean=true]{gap:clamp(3px,.8dvh,8px);--latest:clamp(53px,10dvh,94px)}
 #mahjong[data-clean=true] .mjMatch button{min-height:36px;padding:5px 8px}
-#mahjong[data-clean=true] .mjCenter{grid-template-rows:auto auto minmax(80px,1fr);min-height:calc(var(--latest)*1.36 + 136px)}
+#mahjong[data-clean=true] .mjCenter{grid-template-rows:auto minmax(80px,1fr);min-height:calc(var(--latest)*1.36 + 108px)}
 #mahjong[data-clean=true] .mjLatest{background:linear-gradient(105deg,#00161c80,#09212744);border:1px solid #ffdf933d}
 #mahjong[data-clean=true] .mjLatest>span:first-child{flex-direction:column;font-size:15px;max-width:32vw}
 #mahjong[data-clean=true] .mjActions{min-height:42px}
@@ -507,8 +507,8 @@ button svg{display:block;pointer-events:none}
 }
 @media(orientation:landscape) and (max-height:550px){
  #mahjong[data-clean=true]{gap:3px;--latest:clamp(46px,14dvh,68px)}
- #mahjong[data-clean=true] .mjCenter{grid-template-columns:30% 1fr;grid-template-rows:auto 1fr;min-height:calc(var(--latest)*1.36 + 45px)}
- #mahjong[data-clean=true] .mjRiver{grid-column:2;grid-row:1/3;height:100%}
+ #mahjong[data-clean=true] .mjCenter{grid-template-columns:37% 1fr;grid-template-rows:1fr;min-height:calc(var(--latest)*1.36 + 45px)}
+ #mahjong[data-clean=true] .mjRiver{grid-column:2;grid-row:1;height:100%}
  #mahjong[data-clean=true] .mjCenter>small{letter-spacing:0;font-size:10px}
  #mahjong[data-clean=true] .mjLatest>span:first-child{font-size:11px;gap:3px}
  #mahjong[data-clean=true] .mjHand{--hand-size:min(calc((100% - 56px)/14),13dvh);gap:3px}
@@ -516,3 +516,12 @@ button svg{display:block;pointer-events:none}
  #mahjong[data-clean=true] .mjHand .suit2{font-size:4.6dvh}
  #mahjong[data-clean=true] .mjHand small{font-size:2.8dvh}
 }
+.mjLastRow{display:flex;gap:12px;align-items:center;justify-content:center;max-width:100%}
+.mjWall{display:grid;letter-spacing:.1em;font-size:10px;color:#ffdf99}
+.mjWall b{font:800 23px/1.1 system-ui;letter-spacing:0;font-variant-numeric:tabular-nums}
+.mjActions>.mjIdentity{margin-right:auto;text-align:left;gap:7px;font-size:12px}
+.mjActions>.mjIdentity small{color:#ffdf99;font-size:11px}
+#mahjong .mjHand button[data-t]{touch-action:none;cursor:grab}
+#mahjong .mjHand .mjDragging{position:relative;z-index:5;animation:none;translate:0 var(--lift);cursor:grabbing;scale:1.09;outline:3px solid #ffda75;box-shadow:0 7px 12px #001a}
+.mjDragging:after{content:"";position:absolute;bottom:-9px;height:5px;border-radius:4px;background:#ffcf55;left:0;width:calc(100% * var(--progress))}
+.mjStyle a{color:#ffdd94;text-decoration:underline}

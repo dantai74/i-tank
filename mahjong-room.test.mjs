@@ -189,3 +189,35 @@ test('table mute remembers its state without changing individual audio settings'
   assert.ok(style.sound&&style.voice)
  }
 })
+
+test('style previews three decoded tile hits and schedules original victory notes',async t=>{
+ const prev={window:globalThis.window,fetch:globalThis.fetch,localStorage:globalThis.localStorage}
+ t.after(()=>Object.assign(globalThis,prev))
+ const cuts=[],notes=[]
+ const param={setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}}
+ class AudioContext{
+  currentTime=0
+  async decodeAudioData(){
+   const samples=new Float32Array(44100*4)
+   for(const i of [22050,66150,110250])samples[i]=1
+   return {sampleRate:44100,duration:4,getChannelData:()=>samples}
+  }
+  createGain(){return {gain:param,connect(){}}}
+  createBufferSource(){return {playbackRate:{},connect(){},stop(){},start:(at,offset)=>cuts.push(offset)}}
+  createOscillator(){return {frequency:{},connect(){},stop(){},start:at=>notes.push(at)}}
+ }
+ globalThis.window={AudioContext}
+ globalThis.fetch=async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(1)})
+ globalThis.localStorage={getItem:()=>null,setItem(){}}
+ const panel={showModal(){this.open=true}}
+ const nodes={mahjong:{querySelector:()=>null,append(){}},pickMahjong:{},hangar:{}}
+ mountMahjong({getElementById:k=>nodes[k],createElement:()=>panel})
+ nodes.pickMahjong.onclick()
+ nodes.mahjong.onclick({target:{closest:()=>({dataset:{act:'style'}})}})
+ await new Promise(resolve=>setImmediate(resolve))
+ const tap=dataset=>panel.onclick({stopPropagation(){},target:{closest:()=>({dataset})}})
+ for(const sample of ['1','2','3'])tap({sample})
+ assert.equal(new Set(cuts).size,3)
+ tap({switch:'music'});assert.equal(notes.length,0)
+ tap({switch:'music'});assert.equal(notes.length,13)
+})

@@ -513,3 +513,24 @@ test('clean table remembers its layout and keeps the last discard and claims vis
  assert.match(root.innerHTML,/mjNote/)
  click('exit')
 })
+
+test('drag cancels below threshold and discards once immediately above it',()=>{
+ const g=mahjongDeal(true),root={},nodes={mahjong:root,pickMahjong:{},hangar:{}}
+ mountMahjong({getElementById:k=>nodes[k]},()=>g)
+ enterTable(nodes)
+ const el={dataset:{t:'13'},offsetHeight:60,style:{setProperty(){},removeProperty(){}},
+  classList:{add(){},remove(){}},setPointerCapture(){},hasPointerCapture:()=>false}
+ const at=(y,x=0)=>({target:{closest:()=>el},button:0,pointerId:1,clientY:y,clientX:x})
+ root.onpointerdown(at(100));root.onpointermove(at(70));root.onpointerup(at(70))
+ root.onclick(at(70))
+ assert.deepEqual(g.players[0].out,[])
+ root.onpointerdown(at(100));root.onpointermove(at(40,90));root.onpointercancel(at(40,90))
+ assert.deepEqual(g.players[0].out,[])
+ root.onpointerdown(at(100));root.onpointermove(at(47))
+ assert.deepEqual(g.players[0].out,[32])
+ root.onpointerup(at(40));root.onclick(at(40))
+ assert.deepEqual(g.players[0].out,[32])
+ assert.match(root.innerHTML,/mjLastRow.*mjWall/)
+ assert.match(root.innerHTML,/mjActions.*You 東/)
+ root.onclick({target:{closest:()=>({dataset:{act:'exit'}})}})
+})

@@ -18,6 +18,11 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Include optional Mahjong tile audio
+        continue-on-error: true
+        run: |
+          curl -fsSL --max-time 15 --retry 1 https://orangefreesounds.com/wp-content/uploads/2025/05/Mahjong-tiles-sound-effect.mp3 -o "$RUNNER_TEMP/tiles.mp3"
+          file --mime-type -b "$RUNNER_TEMP/tiles.mp3" | grep -q '^audio/' && cp "$RUNNER_TEMP/tiles.mp3" web/tiles.mp3
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web

@@ -684,7 +684,7 @@ function mjGuide(rules,discardOnly){
  return mjPair('How to play','玩法','h2')+
   '<button class="gold" data-act="points">Points guide ↓　計分指南 ↓</button>'+
   houseGuide(rules)+
-  mjPair('Tap the raised draw once to discard it. For another tile, tap to select, then tap it again or press Discard. Tap a discard to enlarge it.','點按右邊升起的新牌即可打出。其他手牌先點選，再按一次或按「打牌」。點按打出的牌可放大查看。')+
+  mjPair('Drag any tile upward to discard, or tap the raised draw once. For another tile, tap to select, then tap it again or press Discard. Tap a discard to enlarge it.','向上拖動手牌即可打出，亦可點按右邊的新牌。其他手牌先點選，再按一次或按「打牌」。點按打出的牌可放大查看。')+
   mjPair('Win with four groups and one pair. A run is three consecutive numbers of one suit. A triplet is three identical tiles. Winds and dragons cannot form runs. Thirteen Orphans is an exception.','一般以四組牌加一對眼食糊。順子是同一門連續三隻數牌，刻子是三隻相同的牌。風牌和三元牌不能組成順子。十三么是例外。')+
   mjPair('Chow a run from the previous player only. Pung, Kong or win on any opponent’s discard. After claiming, discard one tile. Pass to decline.','只可吃上家打出的牌來組成順子。任何一家打出的牌都可以碰、槓或食糊。吃碰後要打出一隻牌。不取牌就按「過」。')+
   mjPair('After drawing, declare four matching tiles as a concealed Kong or add a fourth to an exposed Pung. An added Kong can be robbed for a win. Every completed Kong draws a replacement.','摸牌後，手上四隻相同的牌可開暗槓；已碰的牌可補上第四隻加槓。加槓時別人可以搶槓食糊。開槓後自動補牌。')+
@@ -727,10 +727,74 @@ export function mountMahjong(doc,deal=mahjongDeal){
  try{Object.assign(preferences,JSON.parse(localStorage.getItem('mj.style')))}catch{}
  const applyFelt=()=>root.setAttribute?.('data-felt',preferences.felt)
  applyFelt()
+ let recording,loading
+ const sampleChoice=()=>preferences.sample??2
+ const tileStyles=['柔和 · Soft','輕敲 · Tap','落牌 · Clack','厚實 · Deep']
+ function loadTiles(){
+  if(recording||loading||!audio)return loading
+  const ctx=audio
+  const url=globalThis.location?.protocol==='file:'?'https://i-tank.onrender.com/tiles.mp3':'./tiles.mp3'
+  loading=fetch(url).then(r=>{
+   if(!r.ok)throw Error('Tiles unavailable')
+   return r.arrayBuffer()
+  }).then(bytes=>ctx.decodeAudioData(bytes)).then(buffer=>{
+   // Locate separated impacts in the shuffle, starting just before each peak.
+   const data=buffer.getChannelData(0),rate=buffer.sampleRate
+   const peaks=[]
+   for(let i=0;i<data.length;i+=Math.floor(rate*.01)){
+    let peak=0
+    for(let j=i;j<Math.min(data.length,i+Math.floor(rate*.01));j++)peak=Math.max(peak,Math.abs(data[j]))
+    peaks.push({peak,time:i/rate})
+   }
+   const hits=[]
+   for(const p of peaks.sort((a,b)=>b.peak-a.peak)){
+    if(p.time<buffer.duration-.13&&hits.every(h=>Math.abs(h.time-p.time)>.32))hits.push(p)
+    if(hits.length===3)break
+   }
+   if(hits.length===3)recording={buffer,hits}
+  }).catch(()=>{}).finally(()=>{loading=null})
+  return loading
+ }
+ function recordedHit(kind,style){
+  const {buffer,hits}=recording
+  const hit=hits[[1,0,2][style-1]]
+  const source=audio.createBufferSource(),gain=audio.createGain()
+  const at=audio.currentTime,deal=kind==='deal'
+  source.buffer=buffer
+  source.playbackRate.value=[1,1.04,.94,.79][style]
+  const length=deal?.68:kind==='select'?.085:[0,.105,.155,.19][style]
+  const volume=(deal?.18:kind==='select'?.12:.32)/Math.max(.35,hit.peak)
+  gain.gain.setValueAtTime(0,at)
+  gain.gain.linearRampToValueAtTime(volume,at+.003)
+  gain.gain.setValueAtTime(volume,at+length*.5)
+  gain.gain.linearRampToValueAtTime(0,at+length)
+  source.connect(gain);gain.connect(audio.destination)
+  source.start(at,deal?0:Math.max(0,hit.time-.017));source.stop(at+length)
+ }
+ function winMusic(){
+  if(!audio||preferences.muted||preferences.music===false)return
+  // Original two-part fanfare. MIDI pitches, sixteenth-note steps.
+  const start=audio.currentTime+.13
+  function note(step,key,beats,bass=false){
+   const at=start+step*.117,end=at+beats*.117
+   const osc=audio.createOscillator(),env=audio.createGain()
+   osc.type=bass?'sine':'triangle'
+   osc.frequency.value=440*2**((key-69)/12)
+   env.gain.setValueAtTime(0,at)
+   env.gain.linearRampToValueAtTime(bass?.063:.054,at+.009)
+   env.gain.exponentialRampToValueAtTime(.0001,end+.12)
+   osc.connect(env);env.connect(audio.destination);osc.start(at);osc.stop(end+.13)
+  }
+  for(const n of [[0,64,2],[2,67,1],[3,71,2],[6,69,1],[7,76,3],[11,71,1],[12,74,2],[14,79,5],[14,71,5]])note(...n)
+  for(const n of [[0,48,5],[6,50,4],[10,55,3],[14,43,6]])note(...n,true)
+ }
  function unlock(){
   try{
-   if(preferences.muted||!preferences.sound)return
-   audio??=new (window.AudioContext||window.webkitAudioContext)()
+   if(preferences.muted||(!preferences.sound&&preferences.music===false))return
+   if(!audio){
+    audio=new (window.AudioContext||window.webkitAudioContext)()
+    if(sampleChoice())loadTiles()
+   }
    if(audio.state==='suspended')audio.resume().catch(()=>{})
   }catch{}
  }
@@ -743,13 +807,16 @@ export function mountMahjong(doc,deal=mahjongDeal){
    call.voice=cantonese();call.lang=call.voice.lang
    speechSynthesis.speak(call)
   }
+  if(kind==='Win'){winMusic();return}
   if(!preferences.sound||!audio||!kind)return
+  const style=sampleChoice()
+  if(style&&recording)return recordedHit(kind,style)
   // A damped tile impact, a softer table resonance and a brief friction sound.
   const hits=kind==='deal'?17:kind==='Win'?7:kind==='Kong'?4:words[kind]?3:kind==='discard'?2:1
   const rate=audio.sampleRate
   for(let i=0;i<hits;i++){
    const at=audio.currentTime+i*(kind==='deal'?.039:kind==='discard'?.025:.067)+(i?Math.random()*.007:0)
-   const f=(kind==='select'?505:425)*(.93+Math.random()*.14)
+   const f=[1,1.19,1.03,.77][style]*(kind==='select'?505:425)*(.93+Math.random()*.14)
    const volume=(kind==='deal'?.058:kind==='select'?.064:.115)*(kind==='discard'&&i?.38:1)
    const buffer=audio.createBuffer(1,Math.ceil(rate*.094),rate)
    const samples=buffer.getChannelData(0)
@@ -757,7 +824,7 @@ export function mountMahjong(doc,deal=mahjongDeal){
    for(let j=0;j<samples.length;j++){
     const t=j/rate,phase=2*Math.PI*f*t
     friction+=Math.min(1,9600/rate)*(Math.random()*2-1-friction)
-    const impact=Math.sin(phase)*Math.exp(-115*t)+.32*Math.sin(phase*2.19)*Math.exp(-230*t)
+    const impact=Math.sin(phase)*Math.exp(-[115,170,90,76][style]*t)+.32*Math.sin(phase*2.19)*Math.exp(-230*t)
     const table=.54*Math.sin(phase*.46)*Math.exp(-68*t)
     samples[j]=volume*Math.min(1,t*3400)*(impact+table+1.8*friction*Math.exp(-155*t))
    }
@@ -767,7 +834,7 @@ export function mountMahjong(doc,deal=mahjongDeal){
  }
  function saveStyle(){
   try{localStorage.setItem('mj.style',JSON.stringify(preferences))}catch{}
-  if(preferences.muted||!preferences.sound){
+  if(preferences.muted||(!preferences.sound&&preferences.music===false)){
    audio?.close().catch(()=>{})
    audio=null
   }
@@ -782,20 +849,37 @@ export function mountMahjong(doc,deal=mahjongDeal){
     '<div class="mjNetButtons">'+[['jade','翡翠 · Jade'],['blue','夜藍 · Midnight'],['ruby','朱紅 · Ruby']].map(([v,label])=>
     '<button data-felt="'+v+'" aria-pressed="'+(preferences.felt===v)+'">'+label+'</button>').join('')+'</div>'+
     '<button data-switch="sound">牌聲 · Tile sounds '+(preferences.sound?'✓ On':'Off')+'</button> '+
+    '<button data-switch="music">勝利曲 · Win music '+(preferences.music!==false?'✓ On':'Off')+'</button>'+
+    '<div class="mjNetButtons">'+tileStyles.map((label,i)=>'<button data-sample="'+i+'" aria-pressed="'+(sampleChoice()===i)+'">▶ '+label+'</button>').join('')+'</div>'+
+    '<small>'+(sampleChoice()?(recording?'Edited <a href="https://orangefreesounds.com/mahjong-tiles-sound-effect/" target="_blank" rel="noopener">Mahjong Tiles · Alexander</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>':'Synth preview · recording '+(loading?'loading…':'unavailable')):'Synthesized tiles')+'</small><br>'+
     '<button data-switch="voice">廣東話 · Cantonese '+(preferences.voice?'✓ On':'Off')+'</button>'+
     (preferences.muted?'<p>已靜音 · All sounds muted at the table.</p>':'')+
     (cantonese()?'':'<p>未有廣東話語音 · Cantonese calls need a Cantonese voice on this device.</p>')
   }
   paint()
+  if(loading)loading.then(()=>{if(panel.open)paint()})
   panel.onclick=e=>{
    e.stopPropagation()
    const d=e.target.closest('button')?.dataset
    if(!d)return
    if(d.done!==undefined)return panel.close()
    if(d.felt)preferences.felt=d.felt
-   if(d.switch)preferences[d.switch]=!preferences[d.switch]
+   if(d.sample!==undefined){
+    preferences.sample=Number(d.sample)
+    saveStyle();unlock()
+    const sample=preferences.sample
+    if(sample&&audio&&!recording){
+     loadTiles()?.then(()=>{
+      if(panel.open&&sample===preferences.sample){paint();cue('discard')}
+     })
+     paint();return
+    }
+    paint();cue('discard');return
+   }
+   if(d.switch==='music')preferences.music=preferences.music===false
+   else if(d.switch)preferences[d.switch]=!preferences[d.switch]
    saveStyle()
-   applyFelt();paint();unlock();cue(d.switch==='voice'?'Pung':'select')
+   applyFelt();paint();unlock();if(d.switch==='music')winMusic();else cue(d.switch==='voice'?'Pung':'select')
   }
   clearTimeout(timer)
   const playing=!!root.querySelector('.mjMatch')
@@ -1191,6 +1275,7 @@ export function mountMahjong(doc,deal=mahjongDeal){
   ).join('')+'</div>'
  }
  function render(){
+  stopDrag()
   const scroll=root.querySelector?.('.mjRiver')?.scrollTop||0
   const hand=handOrder(g),me=g.players[0],end=g.end!==undefined,active=!end&&!g.pending&&!choices.length&&!g.turn
   const clean=!!preferences.clean&&!end&&!help
@@ -1229,20 +1314,67 @@ export function mountMahjong(doc,deal=mahjongDeal){
    (online?'<div class="mjRoomMeta">'+online.code+(online.host?' · Host':'')+absencePanel()+(g.pending?' · <span id="mjSeconds">'+g.seconds+'s</span>':'')+'<span id="mjStatus" role="status"></span></div>':'')+
    (help?'<div class="mjHelp">'+mjGuide(rules(),discardOnly)+b('help','Back to table','gold')+(!online&&position===0&&!history.length&&!mode&&!rules().min&&rules().length!==1?b('lesson','Guided hand'):'')+'</div>':
    end?receipt():'<div class="mjSeats">'+g.players.slice(1).map((p,i)=>'<div><div class="mjIdentity">'+avatar(i+1)+'<span>'+seat[i+1]+'<small>'+balances[i+1]+' pts · '+p.h.length+' tiles</small></span></div><div class="mjMini">'+melds(p)+'</div></div>').join('')+'</div>'+
-   '<div class="mjCenter"><small class="mjIdentity">'+avatar(0)+seat[0]+' · '+balances[0]+' pts · '+g.wall.length+' LEFT</small>'+
-   (g.last?'<div class="mjLatest" role="status"><span>'+avatar(g.last.by)+seat[g.last.by]+(clean?'':' discarded')+'</span>'+tile(g.last.t)+'</div>':clean?'<div></div>':'<div>Four groups + one pair</div>')+
+   '<div class="mjCenter"><div class="mjLastRow">'+
+   (g.last?'<div class="mjLatest" role="status"><span>'+avatar(g.last.by)+seat[g.last.by]+(clean?'':' discarded')+'</span>'+tile(g.last.t)+'</div>':clean?'':'<span>Four groups + one pair</span>')+
+   '<small class="mjWall"><b>'+g.wall.length+'</b> LEFT</small></div>'+
    river()+'</div>'+
    (clean?'':'<div class="mjNote" role="status">'+msg+(estimate?'<small class="mjEstimate">'+estimate+'</small>':'')+'</div>')+'<div class="mjMini">'+melds(me)+'</div>'+
    '<div class="mjHand">'+hand.map((t,i)=>tile(t,active,i===selected,g.drawn!==undefined&&i===hand.length-1,i,wildTile(t,rules()))).join('')+'</div>'+
-   '<div class="mjActions">'+(choices.length?choices.map((c,i)=>b('c'+i,c.label+(c.label==='Chow'?' '+sorted([...c.take,g.last.t]).map(x=>x%9+1).join('·'):''),'gold')).join('')+b('pass','Pass'):active?kongs+(!clean&&g.drawn!==undefined?'Drew '+nameOf(g.drawn)+' ':'')+(clean?'':b('hint','Hint'))+b('drop','Discard',selected>=0||g.drawn!==undefined?'gold':''):'')+'</div>')
+   '<div class="mjActions"><small class="mjIdentity">'+avatar(0)+'<span>'+seat[0]+'<small>'+balances[0]+' pts</small></span></small>'+(choices.length?choices.map((c,i)=>b('c'+i,c.label+(c.label==='Chow'?' '+sorted([...c.take,g.last.t]).map(x=>x%9+1).join('·'):''),'gold')).join('')+b('pass','Pass'):active?kongs+(!clean&&g.drawn!==undefined?'Drew '+nameOf(g.drawn)+' ':'')+(clean?'':b('hint','Hint'))+b('drop','Discard',selected>=0||g.drawn!==undefined?'gold':''):'')+'</div>')
   present()
   rolling=false
   const pile=root.querySelector?.('.mjRiver')
   if(pile)pile.scrollTop=scroll
  }
+ let drag=null,ignoreClick=null
+ function sendDiscard(index){
+  if(connecting||g.end!==undefined||g.turn||g.pending||choices.length)return
+  const tile=handOrder(g)[index]
+  if(tile===undefined)return
+  return online?roomRequest('discard',{tile}):discard(tile)
+ }
+ root.onpointerdown=e=>{
+  ignoreClick=null
+  const el=e.target.closest('.mjHand button[data-t]')
+  if(!el||drag||e.button!==0||e.isPrimary===false||connecting)return
+  unlock()
+  const distance=Math.max(44,Math.min(78,el.offsetHeight*.85))
+  drag={el,id:e.pointerId,x:e.clientX,y:e.clientY,distance,moved:false}
+  el.setPointerCapture(e.pointerId)
+ }
+ function stopDrag(){
+  if(!drag)return
+  const {el,id,moved}=drag
+  drag=null
+  el.classList.remove('mjDragging')
+  el.style.removeProperty('--lift')
+  el.style.removeProperty('--progress')
+  if(moved)ignoreClick=el
+  if(el.hasPointerCapture(id))el.releasePointerCapture(id)
+ }
+ function trackDrag(e){
+  if(!drag||drag.id!==e.pointerId)return
+  const {el,x,y,distance}=drag
+  const up=y-e.clientY,side=Math.abs(e.clientX-x)
+  if(!drag.moved&&Math.hypot(up,side)<8)return
+  drag.moved=true
+  el.classList.add('mjDragging')
+  el.style.setProperty('--lift',-Math.max(0,Math.min(distance,up))+'px')
+  el.style.setProperty('--progress',Math.max(0,Math.min(1,up/distance)))
+  if(up>=distance&&side<up){
+   stopDrag()
+   return sendDiscard(Number(el.dataset.t))
+  }
+ }
+ root.onpointermove=trackDrag
+ root.onpointerup=e=>{
+  if(drag?.id!==e.pointerId)return
+  trackDrag(e);stopDrag()
+ }
+ root.onpointercancel=root.onlostpointercapture=e=>{if(drag?.id===e.pointerId)stopDrag()}
  root.onclick=e=>{
   const el=e.target.closest('button')
-  if(!el)return
+  if(!el||el===ignoreClick)return
   const a=el.dataset.act,t=el.dataset.t
   if(a==='mute'){
    preferences.muted=!preferences.muted
@@ -1266,7 +1398,7 @@ export function mountMahjong(doc,deal=mahjongDeal){
    const index=t!==undefined?Number(t):selected>=0?selected:incoming
    if(!Number.isInteger(index)||index<0||index>=hand.length)return
    if(index===incoming||index===selected){
-    return online?roomRequest('discard',{tile:hand[index]}):discard(hand[index])
+    return sendDiscard(index)
    }
    cue('select');selected=index;hint=''
    return render()
