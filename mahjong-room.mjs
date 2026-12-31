@@ -51,18 +51,22 @@ export class MahjongRoom{
   this.pending=null
   this.drawn=this.g.players[dealer].h.at(-1)
   this.event='deal';this.due=now+1200
-  this.winDraw(false,true)
+  this.winDraw(false)
  }
- winDraw(kong,opening=false){
+ winDraw(kong){
   const g=this.g,i=g.turn,ctx=this.context({kong,last:!g.wall.length})
   const score=mahjongScore(g.players[i],i,ctx)
   this.short=null
-  if(score&&score.faan>=this.r.min)this.finish([i],ctx)
+  this.selfDraw=null
+  if(score&&score.faan>=this.r.min){
+   if(this.computer(i))return this.finish([i],ctx)
+   this.selfDraw={context:ctx,faan:score.faan}
+  }
   else if(score)this.short=score.faan
  }
  finish(winners,context,t){
   const g=this.g,change=[0,0,0,0]
-  this.pending=null;g.winners=winners;g.end=winners[0]??-1
+  this.selfDraw=null;this.pending=null;g.winners=winners;g.end=winners[0]??-1
   const results=winners.map(w=>{
    const p=g.players[w]
    if(t!=null)p.h.push(t)
@@ -90,7 +94,7 @@ export class MahjongRoom{
   const g=this.g,p=g.players[g.turn]
   check(p.h.includes(t))
   p.h=minus(p.h,[t]);p.out.push(t)
-  this.drawn=null;this.event='discard';this.short=null
+  this.selfDraw=null;this.drawn=null;this.event='discard';this.short=null
   this.offer(g.turn,t,now,false)
  }
  offer(from,t,now,rob){
@@ -143,7 +147,7 @@ export class MahjongRoom{
   const g=this.g,p=g.players[g.turn]
   check(ownKongs({turn:0,players:[p],drawn:this.drawn,wall:g.wall},this.r).includes(t))
   const pung=p.m.find(a=>a.length===3&&a.every(x=>x===t))
-  this.drawn=null;this.event='Kong'
+  this.selfDraw=null;this.drawn=null;this.event='Kong'
   if(pung){p.h=minus(p.h,[t]);return this.offer(g.turn,t,now,true)}
   const set=[t,t,t,t];set.concealed=true;p.h=minus(p.h,set);p.m.push(set)
   this.draw(g.turn,now,true)
@@ -158,6 +162,9 @@ export class MahjongRoom{
    return
   }
   if(!this.computer(g.turn)||now<this.due)return
+  if(this.selfDraw){
+   this.finish([g.turn],this.selfDraw.context);this.rev++;return
+  }
   const p=g.players[g.turn],view=mahjongView(g.players,this.balances,g.wall.length)
   const order=sorted(p.h).sort((a,b)=>Number(wildTile(a,this.r))-Number(wildTile(b,this.r))||value(p.h,a)-value(p.h,b))
   const t=this.level>=2?mahjongStrategy(p,g.turn,this.context(),view,this.level).t:order[!this.level&&order.length>1&&Math.random()<.3?1:0]
@@ -198,7 +205,10 @@ export class MahjongRoom{
     if(this.pending===q)return
    }else{
     check(g.turn===i,'Not your turn')
-    if(data.action==='discard')this.discard(data.tile,now)
+    if(data.action==='selfDraw'){
+     check(this.selfDraw,'Self-draw unavailable')
+     this.finish([i],this.selfDraw.context)
+    }else if(data.action==='discard')this.discard(data.tile,now)
     else if(data.action==='kong')this.kong(data.tile,now)
     else check(false)
    }
@@ -215,7 +225,7 @@ export class MahjongRoom{
   const choices=q&&!(i in q.answers)?q.options.filter(c=>c.i===i):[]
   const players=g.players.map((p,j)=>({out:p.out,m:p.m,hidden:p.m.map(m=>!!m.concealed),flowers:p.flowers,count:p.h.length,...(i===j?{h:p.h}:{})}))
   return {...state,dice:this.dice,history:this.history,position:this.position,balances:this.balances,event:this.event,
-   game:{players,left:g.wall.length,turn:g.turn,drawn:g.turn===i&&!q?this.drawn??undefined:undefined,
+   game:{selfDraw:g.turn===i&&this.selfDraw?{faan:this.selfDraw.faan}:undefined,players,left:g.wall.length,turn:g.turn,drawn:g.turn===i&&!q?this.drawn??undefined:undefined,
     short:g.turn===i?this.short:null,end:g.end,winners:g.winners,receipt:g.receipt,last:g.last,
     pending:!!q,seconds:q?Math.max(0,Math.ceil((q.until-now)/1000)):0},choices}
  }

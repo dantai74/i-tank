@@ -2582,7 +2582,7 @@ function takeMahjongTile(wall,p,supplement=false,rules={}){
  return t
 }
 const chineseTile=t=>t>=34?flowerFaces[t-34]:t<27?'一二三四五六七八九'[t%9]+'筒索萬'[Math.floor(t/9)]:['東風','南風','西風','北風','紅中','發財','白板'][t-27]
-const mjLabels={'‹ Arcade':'返回',Beginner:'初級',Regular:'中級',Expert:'高級',Master:'大師','Coach on':'教學開','Coach off':'教學關',Rules:'玩法',Tiles:'全牌','Back to table':'返回牌桌','Guided hand':'教學牌局','Next hand':'下一局',Pass:'過',Hint:'提示',Discard:'打牌',Win:'食糊',Kong:'槓',Pung:'碰',Chow:'吃'}
+const mjLabels={'‹ Arcade':'返回',Beginner:'初級',Regular:'中級',Expert:'高級',Master:'大師','Coach on':'教學開','Coach off':'教學關',Rules:'玩法',Tiles:'全牌','Back to table':'返回牌桌','Guided hand':'教學牌局','Next hand':'下一局',Pass:'過',Hint:'提示',Discard:'打牌',Win:'食糊','Self-draw':'自摸',Kong:'槓',Pung:'碰',Chow:'吃'}
 const faces='東南西北中發白'
 const suits=['Dots','Bamboo','Characters']
 const nameOf=t=>t>=34?flowerNames[t-34]+(t<38?" flower":" season"):t<27?(t%9+1)+' '+suits[Math.floor(t/9)]:honors[t-27]+(t<31?' wind':' dragon')
@@ -3197,6 +3197,7 @@ function mjGuide(rules,discardOnly){
   houseGuide(rules)+
   mjPair('Drag any tile upward to discard, or tap the raised draw once. For another tile, tap to select, then tap it again or press Discard. Tap a discard to enlarge it.','向上拖動手牌即可打出，亦可點按右邊的新牌。其他手牌先點選，再按一次或按「打牌」。點按打出的牌可放大查看。')+
   mjPair('Win with four groups and one pair. A run is three consecutive numbers of one suit. A triplet is three identical tiles. Winds and dragons cannot form runs. Thirteen Orphans is an exception.','一般以四組牌加一對眼食糊。順子是同一門連續三隻數牌，刻子是三隻相同的牌。風牌和三元牌不能組成順子。十三么是例外。')+
+  mjPair('On a winning draw, choose Self-draw to win or discard to continue. Discarding gives up that win.','摸到可食糊的牌時，可按「自摸」食糊，或打牌放棄今次自摸，繼續牌局。')+
   mjPair('Chow a run from the previous player only. Pung, Kong or win on any opponent’s discard. After claiming, discard one tile. Pass to decline.','只可吃上家打出的牌來組成順子。任何一家打出的牌都可以碰、槓或食糊。吃碰後要打出一隻牌。不取牌就按「過」。')+
   mjPair('After drawing, declare four matching tiles as a concealed Kong or add a fourth to an exposed Pung. An added Kong can be robbed for a win. Every completed Kong draws a replacement.','摸牌後，手上四隻相同的牌可開暗槓；已碰的牌可補上第四隻加槓。加槓時別人可以搶槓食糊。開槓後自動補牌。')+
   (normalFlowers(rules)?mjPair('Flowers and seasons are set aside. Replacements come from the back of the wall until you draw a regular tile. Gold outlines mark seat matches. East is 1, South 2, West 3 and North 4.','花牌和季節牌會亮出放在一旁，從牌尾補牌，直至摸到普通牌。金邊表示正花。東是一號，南是二號，西是三號，北是四號。'):mjPair('Flower bonuses are off for this match.','本局不計花番。'))+
@@ -3621,13 +3622,11 @@ function mountMahjong(doc,deal=mahjongDeal){
   clearTimeout(timer);root.scrollTop=0;updateSeats()
   dice=Array.from({length:2},()=>1+Math.floor(Math.random()*6))
   g=deal(lesson,dealer,dice,rules());selected=-1;choices=[];help=false;hint='';rolling=true
-  const opening=mahjongScore(g.players[dealer],dealer,conditions())
-  if(opening&&opening.faan>=rules().min)return finish(dealer)
-  if(opening&&!dealer)g.short=opening.faan
-  play()
+  afterDraw(dealer,false)
  }
  function finish(i,t,context={},winners=i<0?[]:[i]){
   if(g.end!==undefined)return
+  g.selfDraw=null
   effect=i<0?'drawEnd':'Win'
   context=conditions(context)
   const change=[0,0,0,0]
@@ -3656,10 +3655,18 @@ function mountMahjong(doc,deal=mahjongDeal){
   if(t===undefined)return finish(-1)
   p.h.push(t)
   if(i===0)g.drawn=t
-  const context=conditions({kong:supplement,last:!g.wall.length})
+  afterDraw(i,supplement)
+ }
+ function afterDraw(i,supplement){
+  const p=g.players[i],context=conditions({kong:supplement,last:!g.wall.length})
+  delete g.short
+  delete g.selfDraw
   const score=mahjongScore(p,i,context)
   if(i===0&&score&&score.faan<rules().min)g.short=score.faan
-  if(score&&score.faan>=rules().min)return finish(i,undefined,context)
+  if(score&&score.faan>=rules().min){
+   if(i!==0)return finish(i,undefined,context)
+   g.selfDraw={faan:score.faan,kong:supplement,last:context.last}
+  }
   play()
  }
  function play(){
@@ -3715,7 +3722,7 @@ function mountMahjong(doc,deal=mahjongDeal){
   effect='discard'
   const by=g.turn,p=g.players[by]
   p.h=minus(p.h,[t]);p.out.push(t)
-  g.short=null;g.lesson=false;g.drawn=undefined;g.last={t,by};g.bot=null;hint='';selected=-1
+  g.selfDraw=null;g.short=null;g.lesson=false;g.drawn=undefined;g.last={t,by};g.bot=null;hint='';selected=-1
   const options=[]
   for(let d=1;d<=3;d++){
    const i=(by+d)%4
@@ -3809,8 +3816,10 @@ function mountMahjong(doc,deal=mahjongDeal){
    const missing=rules().min-g.short
    msg='未夠番 · '+g.short+' of '+rules().min+' faan. Need '+missing+' more. '+(missing===1?'A dragon triplet adds 1 faan.':'Mixed one suit is worth 3 faan.')
   }
+  const win=active&&g.selfDraw
+  if(win)msg='自摸 · '+win.faan+' 番 · Declare a win or discard to keep playing.'
   let estimate=''
-  if(coach&&!end&&!help&&!clean){
+  if(coach&&!end&&!help&&!clean&&!win){
    if(choices.length&&!choices.some(c=>c.label==='Win')){
     estimate=[...new Set(choices.map(c=>claimPlan(me,c,g.last.t,0,conditions())).filter(Boolean))].join(' ')
    }else if(!choices.length&&!g.pending){
@@ -3831,7 +3840,7 @@ function mountMahjong(doc,deal=mahjongDeal){
    river()+'</div>'+
    (clean?'':'<div class="mjNote" role="status">'+msg+(estimate?'<small class="mjEstimate">'+estimate+'</small>':'')+'</div>')+'<div class="mjMini">'+melds(me)+'</div>'+
    '<div class="mjHand">'+hand.map((t,i)=>tile(t,active,i===selected,g.drawn!==undefined&&i===hand.length-1,i,wildTile(t,rules()))).join('')+'</div>'+
-   '<div class="mjActions"><small class="mjIdentity">'+avatar(0)+'<span>'+seat[0]+'<small>'+balances[0]+' pts</small></span></small>'+(choices.length?choices.map((c,i)=>b('c'+i,c.label+(c.label==='Chow'?' '+sorted([...c.take,g.last.t]).map(x=>x%9+1).join('·'):''),'gold')).join('')+b('pass','Pass'):active?kongs+(!clean&&g.drawn!==undefined?'Drew '+nameOf(g.drawn)+' ':'')+(clean?'':b('hint','Hint'))+b('drop','Discard',selected>=0||g.drawn!==undefined?'gold':''):'')+'</div>')
+   '<div class="mjActions"><small class="mjIdentity">'+avatar(0)+'<span>'+seat[0]+'<small>'+balances[0]+' pts</small></span></small>'+(choices.length?choices.map((c,i)=>b('c'+i,c.label+(c.label==='Chow'?' '+sorted([...c.take,g.last.t]).map(x=>x%9+1).join('·'):''),'gold')).join('')+b('pass','Pass'):active?(win?b('selfDraw','Self-draw · '+win.faan+' 番','gold'):'')+kongs+(!win&&!clean&&g.drawn!==undefined?'Drew '+nameOf(g.drawn)+' ':'')+(clean||win?'':b('hint','Hint'))+b('drop','Discard',!win&&(selected>=0||g.drawn!==undefined)?'gold':''):'')+'</div>')
   present()
   rolling=false
   const pile=root.querySelector?.('.mjRiver')
@@ -3913,6 +3922,12 @@ function mountMahjong(doc,deal=mahjongDeal){
    }
    cue('select');selected=index;hint=''
    return render()
+  }
+  if(a==='selfDraw'){
+   if(!g.selfDraw||g.end!==undefined||g.turn||g.pending||choices.length)return
+   if(online)return roomRequest('selfDraw')
+   const {kong,last}=g.selfDraw
+   return finish(0,undefined,{kong,last})
   }
   if(a==='online'){help=false;return onlineForm()}
   if(a==='setup'){stopNetwork();return chooseAvatar()}

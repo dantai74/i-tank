@@ -221,3 +221,29 @@ test('style previews three decoded tile hits and schedules original victory note
  tap({switch:'music'});assert.equal(notes.length,0)
  tap({switch:'music'});assert.equal(notes.length,13)
 })
+
+test('online self-draw stays private until declared and expires on discard',()=>{
+ for(const declare of [true,false]){
+  const room=new MahjongRoom({},0)
+  for(let i=0;i<4;i++)room.join({},0)
+  room.start(0)
+  room.g.players[1].h=[0,1,2,5,6,7,10,10,10,21,22,27,27]
+  room.g.wall=[8,23]
+  room.draw(1,0)
+  assert.equal(room.g.end,undefined)
+  assert.ok(room.view(1,0).game.selfDraw)
+  assert.equal(room.view(0,0).game.selfDraw,undefined)
+  const win=i=>room.act(i,{action:'selfDraw',rev:room.rev},0)
+  assert.throws(()=>win(0))
+  if(declare){
+   win(1)
+   assert.equal(room.g.end,1)
+   assert.equal(room.history.length,1)
+   assert.throws(()=>win(1))
+  }else{
+   room.act(1,{action:'discard',tile:23,rev:room.rev},0)
+   assert.ok(!room.view(1,0).game.selfDraw)
+   assert.throws(()=>win(1))
+  }
+ }
+})

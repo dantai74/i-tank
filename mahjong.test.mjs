@@ -534,3 +534,31 @@ test('drag cancels below threshold and discards once immediately above it',()=>{
  assert.match(root.innerHTML,/mjActions.*You 東/)
  root.onclick({target:{closest:()=>({dataset:{act:'exit'}})}})
 })
+
+test('a winning Kong replacement waits for a decision and retains its bonuses',()=>{
+ for(const declare of [false,true]){
+  const g=mahjongDeal(true),nodes={mahjong:{},pickMahjong:{},hangar:{}}
+  g.players[0].h=[0,1,2,5,6,7,21,22,27,27,10,10,10,10]
+  g.drawn=10;g.wall=[23]
+  for(const p of g.players.slice(1))p.h=[]
+  mountMahjong({getElementById:k=>nodes[k]},()=>g)
+  enterTable(nodes)
+  const click=act=>nodes.mahjong.onclick({target:{closest:()=>({dataset:{act}})}})
+  click('clean');click('kong10')
+  assert.equal(g.end,undefined)
+  assert.match(nodes.mahjong.innerHTML,/自摸<\/span> Self-draw/)
+  assert.match(nodes.mahjong.innerHTML,/data-act="drop"/)
+  if(declare){
+   click('selfDraw')
+   assert.equal(g.end,0)
+   assert.ok(g.receipt.context.kong&&g.receipt.context.last)
+   assert.ok(g.receipt.rows.some(row=>row.key==='kong'))
+  }else{
+   click('drop')
+   assert.equal(g.end,-1)
+   assert.equal(g.receipt,undefined)
+   assert.deepEqual(g.players[0].out,[23])
+  }
+  click('exit')
+ }
+})
