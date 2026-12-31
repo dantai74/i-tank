@@ -104,8 +104,10 @@ test('browser host and guest can sit, start, reload and leave without overwritin
  const storage=new Map()
  globalThis.window={SERVER:'https://example.test'}
  globalThis.localStorage=globalThis.sessionStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}
+ const sent=[]
  globalThis.fetch=async(url,options)=>{
   const body=JSON.parse(options.body)
+  sent.push(body.action)
   const data=await request(body)
   return {ok:true,json:async()=>data}
  }
@@ -143,6 +145,11 @@ test('browser host and guest can sit, start, reload and leave without overwritin
  await second.click('rejoin')
  assert.ok(second.html().includes('You 南'))
  assert.ok(second.html().includes('Kai 東'))
+ if(reloaded.html().includes('data-t="13"')){
+  await reloaded.click(undefined,{t:'13'})
+  assert.equal(sent.at(-1),'discard')
+  assert.ok(!reloaded.html().includes('data-t="13"'))
+ }
  assert.ok(!storage.has('mahjong.match.v3'))
 })
 

@@ -22,7 +22,7 @@ Open **牌桌 · Style** before or during play to choose Jade, Midnight or Ruby.
 
 ### Solo play and rules
 
-Choose a preset and tap a zodiac avatar to play against three computer opponents. Beginner opens with a guided hand. Tap **Hint** to select a suggested discard, then **Discard** to confirm. You can also tap a tile twice. **全牌 · Tiles** shows all 42 tile designs. **玩法 · Rules** pauses the game and opens a parallel English and Traditional Chinese guide with examples.
+Choose a preset and tap a zodiac avatar to play against three computer opponents. Every preset shuffles the opening hand. For the scripted Beginner exercise choose **Rules → Guided hand** before finishing the first hand. Tap **Hint** to select a suggested discard, then **Discard** to confirm. Tap the raised incoming tile once to discard it immediately. For other tiles, select first and tap the highlighted tile again to discard. Choose **簡潔 · Clean** for larger tiles and a prominent latest discard without coaching text. **完整 · Full** restores the controls. **全牌 · Tiles** shows all 42 tile designs. **玩法 · Rules** pauses the game and opens a parallel English and Traditional Chinese guide with examples.
 
 | Preset | Minimum | Cap | Opponents | Coach |
 | --- | ---: | ---: | --- | --- |

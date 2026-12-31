@@ -32,6 +32,8 @@ test('beginner hint selects the lone dragon and rules and difficulty work indepe
  enterTable(nodes)
  const root=nodes.mahjong
  const click=act=>root.onclick({target:{closest:()=>({dataset:{act}})}})
+ assert.doesNotMatch(root.innerHTML,/lone Green dragon/)
+ click('help');click('lesson')
  assert.match(root.innerHTML,/lone Green dragon/)
  click('hint');assert.match(root.innerHTML,/3 Characters or 6 Characters/)
  click('level');assert.match(root.innerHTML,/Regular/);assert.match(root.innerHTML,/Coach on/)
@@ -57,7 +59,8 @@ test('incoming tile stays raised at the right even when lower than the sorted ha
  assert.match(hand(),/raised" data-t="1"/)
  assert.match(hand(),/incoming" data-t="13"/)
  click({t:'13'})
- assert.match(hand(),/incoming raised" data-t="13"/)
+ assert.doesNotMatch(hand(),/incoming/)
+ assert.match(root.innerHTML,/class="mjLatest"/)
  click({act:'exit'})
 })
 
@@ -237,7 +240,7 @@ test('opponent wins a discard, settles once, and next hand retains balances',()=
  mountMahjong({getElementById:k=>nodes[k]},()=>{if(first){first=false;return g}return mahjongDeal(true)})
  enterTable(nodes)
  const click=dataset=>nodes.mahjong.onclick({target:{closest:()=>({dataset})}})
- click({t:'13'});click({t:'13'})
+ click({t:'13'})
  assert.equal(g.end,1)
  assert.deepEqual(g.receipt.balances,[968,1064,984,984])
  assert.match(nodes.mahjong.innerHTML,/Explain hand/)
@@ -336,7 +339,7 @@ test('payment picker saves the rule and updates the receipt and guide',t=>{
  open();assert.match(nodes.mahjong.innerHTML,/data-pay="split" aria-pressed="true"/)
  click({pay:'only'});click({avatar:'4'});click({act:'exit'})
  store.delete('mj.discardOnly')
- open();click({act:'resume'});click({t:'13'});click({t:'13'})
+ open();click({act:'resume'});click({t:'13'})
  assert.match(nodes.mahjong.innerHTML,/Discarder pays all/)
  assert.deepEqual(JSON.parse(store.get('mahjong.match.v3')).g.receipt.change,[-64,64,0,0])
  click({act:'help'});assert.match(nodes.mahjong.innerHTML,/Only the discarder pays/)
@@ -392,7 +395,7 @@ test('one discard pays both winners, starts at 500 and ends a single-hand match'
  nodes.pickMahjong.onclick()
  const click=dataset=>nodes.mahjong.onclick({target:{closest:()=>({dataset})}})
  for(const [setting,option] of [['multi','1'],['points','0'],['length','0']])click({setting,option})
- click({avatar:'4'});click({t:'13'});click({t:'13'})
+ click({avatar:'4'});click({t:'13'})
  assert.deepEqual(g.winners,[1,2])
  assert.deepEqual(g.receipt.balances,[404,564,564,468])
  assert.match(nodes.mahjong.innerHTML,/Final rankings/)
@@ -478,4 +481,35 @@ test('starting strength and in-game changes leave the preset and current hand al
  assert.match(nodes.mahjong.innerHTML,/初級<\/span> Beginner/)
  assert.match(nodes.mahjong.innerHTML,/3–8 番/)
  assert.equal(JSON.stringify(g),before)
+})
+
+test('clean table remembers its layout and keeps the last discard and claims visible',t=>{
+ const old=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+ const store=new Map()
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}})
+ t.after(()=>{if(old)Object.defineProperty(globalThis,'localStorage',old);else delete globalThis.localStorage})
+ const root={setAttribute(k,v){this[k]=v}},nodes={mahjong:root,pickMahjong:{},hangar:{}}
+ const doc={getElementById:k=>nodes[k]}
+ const click=act=>root.onclick({target:{closest:()=>({dataset:{act}})}})
+ mountMahjong(doc,lesson=>{assert.equal(lesson,false);return mahjongDeal(true)})
+ enterTable(nodes)
+ click('clean')
+ assert.equal(root['data-clean'],'true')
+ assert.doesNotMatch(root.innerHTML,/mjNote|mjEstimate|Drew |data-act="hint"/)
+ click('exit')
+ const saved=JSON.parse(store.get('mahjong.match.v3'))
+ saved.g.last={by:3,t:0}
+ saved.g.players[3].out=[0]
+ saved.g.players[0].h.pop()
+ delete saved.g.drawn
+ saved.choices=[{label:'Chow',take:[1,2],i:0}]
+ store.set('mahjong.match.v3',JSON.stringify(saved))
+ mountMahjong(doc);nodes.pickMahjong.onclick();click('resume')
+ assert.equal(root['data-clean'],'true')
+ assert.match(root.innerHTML,/mjLatest.*North 北.*1 Dots/)
+ assert.match(root.innerHTML,/data-act="c0"/)
+ assert.match(root.innerHTML,/data-act="pass"/)
+ click('clean')
+ assert.match(root.innerHTML,/mjNote/)
+ click('exit')
 })
