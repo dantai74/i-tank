@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {taiwanRules,mahjongDeal,mahjongWin,mahjongScore,mahjongClaims,mahjongStrategy,mahjongView,settleMahjong,mountMahjong,sorted} from './web/mahjong.mjs'
+import {dealerStreak,flowerVictory,taiwanRules,mahjongDeal,mahjongWin,mahjongScore,mahjongClaims,mahjongStrategy,mahjongView,settleMahjong,mountMahjong,sorted} from './web/mahjong.mjs'
 import {MahjongRoom} from './mahjong-room.mjs'
 
-const r={...taiwanRules(),dealer:0,round:0}
+const r={...taiwanRules({advanced:false}),dealer:0,round:0}
 const complete=[0,1,2,9,10,11,18,19,20,5,6,7,14,15,16,28,28]
 const hand=(h=complete,m=[],flowers=[])=>({h:[...h],m,flowers,out:[]})
 
@@ -77,10 +77,11 @@ test('one Mahjong portal opens both variants with independent saves and Taiwanes
  click({avatar:'4'});click({act:'exit'})
  const hk=saved.get('mahjong.match.v3')
  open();click({variant:'tw'})
- assert.doesNotMatch(root.innerHTML,/Play online|data-act="resume"|data-pay=/)
+ assert.match(root.innerHTML,/Play online/)
+ assert.doesNotMatch(root.innerHTML,/data-act="resume"|data-pay=/)
  click({avatar:'4'})
  assert.match(root.innerHTML,/incoming" data-t="16"/)
- assert.match(root.innerHTML,/Self-draw · 3 台/)
+ assert.match(root.innerHTML,/Self-draw · 4 台/)
  click({act:'help'})
  assert.match(root.innerHTML,/五組面子/)
  assert.doesNotMatch(root.innerHTML,/Seven Pairs/)
@@ -88,7 +89,7 @@ test('one Mahjong portal opens both variants with independent saves and Taiwanes
  open();click({act:'resume'})
  assert.equal(root['data-variant'],'tw')
  click({act:'selfDraw'})
- assert.match(root.innerHTML,/\+210 points/)
+ assert.match(root.innerHTML,/\+240 points/)
  assert.match(root.innerHTML,/門清一摸三/)
  assert.match(root.innerHTML,/Review all hands/)
  assert.equal(saved.get('mahjong.match.v3'),hk)
@@ -103,4 +104,76 @@ test('friends rooms retain Hong Kong deals even when given Taiwanese settings',(
  room.join({},0);room.join({},0)
  room.act(0,{action:'start',rev:room.rev},0)
  assert.deepEqual(room.g.players.map(p=>p.h.length),[14,13,13,13])
+})
+
+test('Taiwanese advanced patterns use the actual winning tile and avoid duplicated bonuses',()=>{
+ const rules={...taiwanRules(),dealer:0,round:0}
+ const keys=(h,ctx={},flowers=[])=>mahjongScore(hand(h,[],flowers),1,{...rules,...ctx}).rows.map(x=>x.key)
+ assert.ok(keys(complete).includes('single'))
+ const dragons=[31,31,31,32,32,32,33,33,33,0,1,2,9,10,11,27,27]
+ const awards=keys(dragons)
+ assert.ok(awards.includes('bigDragons')&&awards.includes('hidden3'))
+ assert.ok(!awards.includes('dragon'))
+ const winds=[27,27,27,28,28,28,29,29,29,30,30,30,31,31,31,32,32]
+ const big=keys(winds)
+ assert.ok(big.includes('bigWinds')&&big.includes('hidden5')&&big.includes('honors'))
+ assert.ok(!big.includes('wind')&&!big.includes('round'))
+ const completingTriplet=[...winds.slice(1),27]
+ assert.ok(keys(completingTriplet,{from:2}).includes('hidden4'))
+ const runs=[0,1,2,9,10,11,18,19,20,5,6,7,8,8,14,15,16]
+ assert.ok(keys(runs,{from:2}).includes('flat'))
+ assert.ok(!keys(runs,{from:2},[34]).includes('flat'))
+ assert.ok(!keys(runs).includes('flat'))
+ assert.ok(keys(runs,{},[34,35,36,37]).includes('quartet'))
+})
+test('custom base, rate and dealer repeats affect only applicable Taiwanese payments',()=>{
+ const rules=taiwanRules({stake:50,rate:20,groups:4,reserve:0})
+ assert.equal(rules.groups,5)
+ assert.equal(rules.reserve,16)
+ assert.equal(taiwanRules({rate:-20}).rate,10)
+ const streak=dealerStreak([{position:1},{position:2},{position:2}],2)
+ assert.equal(streak,2)
+ const score=mahjongScore(hand(),1,{...rules,dealer:2,streak})
+ assert.equal(score.base,130)
+ assert.deepEqual(settleMahjong(score,1,null,rules),[-130,490,-230,-130])
+ assert.deepEqual(settleMahjong(score,1,0,rules),[-130,130,0,0])
+ assert.equal(dealerStreak([{position:1}],2),0)
+})
+test('flower wins use the selected rules and the correct payer in an online room',()=>{
+ const room=new MahjongRoom({variant:'tw'},0)
+ for(let i=0;i<4;i++)room.join({},0)
+ room.start(0)
+ const players=room.g.players
+ for(const p of players)p.flowers=[]
+ players[1].flowers=[34,35,36,37,38,39,40]
+ players[2].flowers=[41]
+ assert.equal(flowerVictory(players,taiwanRules({flowerWins:'eight'})),null)
+ assert.ok(room.finishFlowers())
+ assert.equal(room.g.end,1)
+ assert.deepEqual(room.g.receipt.change,[0,110,-110,0])
+ players[1].flowers.push(players[2].flowers.pop())
+ assert.equal(flowerVictory(players,room.r).flowerWin,'eight')
+ assert.equal(flowerVictory(players,taiwanRules({flowerWins:'off'})),null)
+})
+test('Mandarin announcement previews prefer the Taiwanese voice and switch back to Cantonese',t=>{
+ const old={speechSynthesis:globalThis.speechSynthesis,SpeechSynthesisUtterance:globalThis.SpeechSynthesisUtterance}
+ t.after(()=>Object.assign(globalThis,old))
+ const spoken=[]
+ let voices=['zh-CN','zh-HK','zh-Hant-TW'].map(lang=>({lang}))
+ globalThis.SpeechSynthesisUtterance=class{constructor(text){this.text=text}}
+ globalThis.speechSynthesis={getVoices:()=>voices,speak:u=>spoken.push([u.lang,u.text]),cancel(){}}
+ const panel={showModal(){}}
+ const nodes={mahjong:{querySelector:()=>null,append(){}},pickMahjong:{},hangar:{}}
+ mountMahjong({getElementById:k=>nodes[k],createElement:()=>panel})
+ nodes.pickMahjong.onclick()
+ nodes.mahjong.onclick({target:{closest:()=>({dataset:{act:'style'}})}})
+ const click=dataset=>panel.onclick({stopPropagation(){},target:{closest:()=>({dataset})}})
+ click({switch:'mandarin'})
+ for(const call of ['Chow','Kong','Win','Self'])click({call})
+ assert.deepEqual(spoken,['碰','吃','槓','胡了','自摸'].map(word=>['zh-Hant-TW',word]))
+ click({switch:'voice'})
+ assert.deepEqual(spoken.at(-1),['zh-HK','碰'])
+ voices=[]
+ click({switch:'mandarin'})
+ assert.match(panel.innerHTML,/Install a Mandarin voice/)
 })

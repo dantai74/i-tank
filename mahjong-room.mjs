@@ -1,6 +1,6 @@
 // Authoritative multiplayer table. Only view() crosses the network.
 import {randomUUID,randomInt} from 'node:crypto'
-import {thinkingTime,recordDiscard,takeDiscard,houseSettings,mahjongDeal,mahjongRound,roundAfter,mahjongScore,mahjongClaims,
+import {taiwanRules,flowerVictory,dealerStreak,thinkingTime,recordDiscard,takeDiscard,houseSettings,mahjongDeal,mahjongRound,roundAfter,mahjongScore,mahjongClaims,
  settleMahjong,takeMahjongTile,mahjongView,mahjongStrategy,ownKongs,minus,sorted,
  smartClaim,value,wildTile} from './web/mahjong.mjs'
 
@@ -16,7 +16,7 @@ export class MahjongRoom{
  constructor(data={},now=Date.now()){
   this.mode=[0,1,2].includes(data.mode)?data.mode:0
   this.level=[0,1,2,3].includes(data.level)?data.level:this.mode
-  this.r={...houseSettings(this.mode,data.custom||{}),discardOnly:data.discardOnly===true}
+  this.r=data.variant==='tw'?taiwanRules(data.custom):{...houseSettings(this.mode,data.custom||{}),discardOnly:data.discardOnly===true}
   this.users=[];this.history=[];this.position=0;this.rev=0;this.last=now
   this.balances=Array(4).fill(this.r.points)
  }
@@ -42,7 +42,7 @@ export class MahjongRoom{
  controller(now){return this.users.findIndex(u=>this.human(u.id,now))}
  context(extra={}){
   const {round,dealer}=mahjongRound(this.position)
-  return {...this.r,dealer,round,retained:this.history.at(-1)?.position===this.position,...extra}
+  return {...this.r,dealer,round,streak:dealerStreak(this.history,this.position),retained:this.history.at(-1)?.position===this.position,...extra}
  }
  start(now){
   const {dealer}=this.context()
@@ -51,7 +51,13 @@ export class MahjongRoom{
   this.pending=null
   this.drawn=this.g.players[dealer].h.at(-1)
   this.event='deal';this.due=now+1550+thinkingTime(this.level,dealer)
-  this.winDraw(false)
+  if(!this.finishFlowers())this.winDraw(false)
+ }
+ finishFlowers(){
+  const special=flowerVictory(this.g.players,this.r)
+  if(!special)return false
+  this.finish([special.winner],this.context(special))
+  return true
  }
  winDraw(kong){
   const g=this.g,i=g.turn,ctx=this.context({kong,last:!g.wall.length})
@@ -86,8 +92,10 @@ export class MahjongRoom{
   const g=this.g,p=g.players[i]
   g.turn=i
   this.drawn=takeMahjongTile(g.wall,p,kong,this.r)
+  if(this.drawn!=null)p.h.push(this.drawn)
+  if(this.finishFlowers())return
   if(this.drawn==null)return this.finish([],this.context())
-  p.h.push(this.drawn);this.due=now+thinkingTime(this.level,i)
+  this.due=now+thinkingTime(this.level,i)
   this.winDraw(kong)
  }
  discard(t,now){

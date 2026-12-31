@@ -547,7 +547,7 @@ button svg{display:block;pointer-events:none}
 .mjTaken .mjTile{outline:2px solid #ffbd35;outline-offset:1px}
 .mjSwitches{display:grid;grid-template-columns:1fr 1fr}
 .mjSwitches button:disabled{opacity:.6}
-.mjSwitches button:last-child{grid-column:1/-1}
+
 .mjShortcuts{display:flex;justify-content:center;gap:6px;margin:4px auto 12px}
 .mjShortcuts button{flex:1;margin:0;min-height:44px;padding:6px;font-size:clamp(12px,3.3vw,15px)}
 
@@ -561,3 +561,5 @@ button svg{display:block;pointer-events:none}
  #mahjong[data-variant=tw] .mjHand{grid-template-columns:repeat(9,minmax(0,1fr));--tw-size:min(10.1vw,8dvh,80px);row-gap:17px}
  #mahjong[data-variant=tw] .mjHand .mjTile:nth-child(9){grid-column:1}
 }
+.mjVoicePreview{gap:2px;margin:4px auto 12px}
+.mjVoicePreview button{min-height:36px;padding:6px}

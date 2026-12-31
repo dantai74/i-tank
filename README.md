@@ -6,21 +6,23 @@ Open **i-tank.html** directly to choose any of the three games for solo play. Ru
 
 While connected, open the arcade on the device you will take with you. On iPhone, use Safari’s **Share → Add to Home Screen**, then open Pocket Arcade from that icon before downloading. Tap **Save offline** on the game chooser and wait for **Offline ready · All 3 solo games**. Turn on airplane mode, close the arcade and reopen it from the same icon to check before leaving.
 
-The download covers i-Tank, Skybreak and Mahjong Club, including their local graphics, music and effects. Play solo or against Mahjong computers. Rooms need a connection. Cantonese calls need a locally available voice. Tap **Update offline** while connected to refresh your saved version. Browser storage can be cleared or evicted, so check readiness before each trip. The standalone **i-tank.html** is also self-contained on computers.
+The download covers i-Tank, Skybreak and Mahjong Club, including their local graphics, music and effects. Play solo or against Mahjong computers. Rooms need a connection. Cantonese and Mandarin calls need a locally available voice for offline use. Tap **Update offline** while connected to refresh your saved version. Browser storage can be cleared or evicted, so check readiness before each trip. The standalone **i-tank.html** is also self-contained on computers.
 
-## Mahjong Club v0.7
+## Mahjong Club v0.9
 
 Pocket Arcade has one **Mahjong Club** entry. Choose **香港麻雀 · Hong Kong** or **台灣麻將 · Taiwanese** inside the club. Each variant has its own saved solo match. Both share the avatar picker, settings, touch controls, hand review and offline support. After deployment, choose **Update offline** to refresh an existing travel download.
 
-### Taiwanese starter table · 台灣十六張
+### Taiwanese scoring · 台灣十六張 · v0.8
 
 Choose a computer strength and tap an avatar to start. The dealer has 17 tiles, the other three seats have 16. Complete five groups and a pair. Flowers are replaced, Kongs count as one group, and the wall keeps a 16-tile reserve. LEFT shows the drawable count.
 
-The fixed v0.7 preset allows zero-tai wins. Each payment is 30 points plus 10 per tai, with 10 more when the dealer pays or receives. The discarder pays alone. For a self-draw all three opponents pay. A dealer win or draw retains the dealer. **Rules** lists all supported bonuses in English and Traditional Chinese. Advanced Taiwanese patterns, dealer streak multipliers, configurable Taiwanese house rules and Taiwanese online rooms are outside v0.7.
+Open **自訂規則 · House Rules** to choose the base, value per tai, advanced patterns, dealer streaks, special flower wins, multiple winners, match length and starting balance. The default allows zero-tai wins and charges 30 points plus 10 per tai. Only the discarder pays on a discard win. All three opponents pay on self-draw. Each payment involving the dealer adds one tai plus two per consecutive repeat when streaks are on.
 
-### Hong Kong · 香港十三張
+Advanced hands include single waits, all sequences, fully exposed hands, three to five concealed triplets, big and little wind and dragon patterns and complete flower sets. The guide shows examples and the active table’s scoring. With special flowers enabled, collecting all eight ends the hand for eight tai from each opponent. Under **Both**, a seven–one split also ends the hand for eight tai from the single flower holder. Disable advanced patterns, streaks and special flower wins for starter play. Existing v0.7 solo saves keep the starter rules.
 
-### Friends tables · v0.5
+### Friends tables · Both variants · v0.9
+
+Choose the variant before hosting. Guests use the host’s rules regardless of their selected variant. Expand **Room rules** in a Taiwanese lobby to inspect the options. Room credentials are remembered separately for each variant in the same tab. Both the Node server and static client must be updated for Taiwanese rooms.
 
 Choose the house rules and computer strength, tap **好友桌 · Play online**, enter your nickname, choose a portrait and tap **Host**. Friends enter the six-character code and tap **Join**. Once two to four people are seated, the host starts the match. Computers fill unoccupied seats. The server deals, checks moves, scores the hand and sends each browser its own concealed tiles. Solo saves stay separate.
 
@@ -28,7 +30,7 @@ A disconnected seat is reserved for 60 seconds. The active host can then choose 
 
 ### Table style · v0.6
 
-Open **設定 · Settings** from setup or the table speaker, including in Clean mode. Choose Jade, Midnight or Ruby, mute all audio, or adjust tile sounds, win music, Cantonese calls and haptics separately. The shuffle lasts about 1.5 seconds. Haptics require browser vibration support and are unavailable in iPhone Safari. Tile sounds default to on. Optional Cantonese calls require a Cantonese speech voice on the device. Display and audio preferences stay local. The table animates the shuffle, deal, discards, calls and wins, with an extra celebration at 10 or more uncapped faan. System reduced-motion preferences suppress the effects.
+Open **設定 · Settings** from setup or the table speaker, including in Clean mode. Choose Jade, Midnight or Ruby, mute all audio, or adjust tile sounds, win music, Cantonese or Mandarin calls and haptics separately. The shuffle lasts about 1.5 seconds. Haptics require browser vibration support and are unavailable in iPhone Safari. Tile sounds default to on. Choose **國語 · Mandarin** or **廣東話 · Cantonese** and tap a phrase to preview it. Mandarin prefers a Taiwan voice. Tap the selected language again to disable calls. Display and audio preferences stay local. The table animates the shuffle, deal, discards, calls and wins, with an extra celebration at 10 uncapped Hong Kong faan or 8 Taiwanese tai and above. System reduced-motion preferences suppress the effects.
 
 Under **Settings**, tap **Tap**, **Clack** or **Deep** to preview and select a tile sound. These are short, speed-adjusted excerpts from [Mahjong Tiles Sound Effect by Alexander, Orange Free Sounds](https://orangefreesounds.com/mahjong-tiles-sound-effect/), licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The recording is for noncommercial use. Pages fetches it at deployment and Node fetches it on demand. Offline saving includes the optional recording when available. Soft is synthesized, and all three clip options have synthesized fallbacks. The original victory tune has its own **Win music** switch.
 
@@ -38,7 +40,7 @@ Swipe a player's discard strip sideways to see older tiles. New discards appear 
 
 After a win or draw, tap **覆盤 · Review all hands** or scroll past the scores. Each seat shows its final hand, groups, flowers and discards in order. Gold outlines identify tiles taken by other players. In online games, concealed hands are revealed only after settlement. The host starts the next hand.
 
-### Solo play and rules
+### Hong Kong solo play and rules
 
 Choose a preset and tap a zodiac avatar to play against three computer opponents. Every preset shuffles the opening hand. For the scripted Beginner exercise choose **Rules → Guided hand** before finishing the first hand. Tap **Hint** to select a suggested discard, then **Discard** to confirm. Drag a tile upward about one tile height to discard immediately. A shorter drag snaps back. You can also tap the raised incoming tile once to discard it immediately. For other tiles, select first and tap the highlighted tile again to discard. On a winning draw, choose **自摸 · Self-draw** to settle the hand or discard to keep playing. Choose **簡潔 · Clean** for larger tiles and a prominent latest discard without coaching text. **完整 · Full** restores the controls. **全牌 · Tiles** shows all 42 tile designs. **玩法 · Rules** pauses the game and opens a parallel English and Traditional Chinese guide with examples.
 

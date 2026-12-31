@@ -39,8 +39,8 @@ test('friends API authenticates seats, locks rules and hides the wall and other 
  assert.equal((await request({action:'poll',code,key:guest.key})).controller,1)
  assert.equal((await request({action:'poll',code,key})).controller,0)
 })
-for(const n of [2,3,4])test(n+' human seats play a full hand including claims and computer turns',()=>{
- const r=new MahjongRoom({},0)
+for(const variant of ['hk','tw'])for(const n of [2,3,4])test(variant+' '+n+' human seats play a full hand including claims and computer turns',()=>{
+ const r=new MahjongRoom({variant},0)
  for(let i=0;i<n;i++)r.join({},0)
  const act=(i,action,data={})=>r.act(i,{rev:r.rev,action,...data},now)
  let now=0
@@ -99,7 +99,7 @@ test('offline claim stays open beyond the regular claim deadline',()=>{
 })
 
 import {mountMahjong} from './web/mahjong.mjs'
-test('browser host and guest can sit, start, reload and leave without overwriting solo play',async t=>{
+for(const tw of [false,true])test((tw?'Taiwanese ':'Hong Kong ')+'browser host and guest can sit, start, reload and leave without overwriting solo play',async t=>{
  const previous={window:globalThis.window,fetch:globalThis.fetch,localStorage:globalThis.localStorage,sessionStorage:globalThis.sessionStorage}
  const storage=new Map()
  globalThis.window={SERVER:'https://example.test'}
@@ -121,36 +121,46 @@ test('browser host and guest can sit, start, reload and leave without overwritin
   return {nodes,click,html:()=>nodes.mahjong.innerHTML}
  }
  t.after(()=>{for(const click of clients)click('exit');Object.assign(globalThis,previous)})
+ const onlineKey=tw?'mj.online.tw.v1':'mj.online.v1'
  const host=client('Kai')
+ if(tw){
+  host.click(undefined,{variant:'tw'})
+  host.click(undefined,{setting:'rate',option:'2'})
+ }
  host.click('online')
  host.nodes.mjNick.value="Kai"
  await host.click('createRoom')
- const seat=storage.get('mj.online.v1')
+ const seat=storage.get(onlineKey)
  const guest=client('May')
+ if(tw)guest.click(undefined,{variant:'hk'})
  guest.click('online')
  guest.nodes.mjNick.value="May"
  guest.nodes.mjCode.value=JSON.parse(seat).code
  await guest.click('joinRoom')
  assert.ok(guest.html().includes('Waiting for host'))
- const guestSeat=storage.get('mj.online.v1')
- storage.set('mj.online.v1',seat)
+ if(tw)assert.match(guest.html(),/30 底 · 20 \/ 台/)
+ const guestSeat=storage.get(onlineKey)
+ storage.set(onlineKey,seat)
  const reloaded=client('Kai')
  await reloaded.click('rejoin')
  assert.ok(reloaded.html().includes('roomStart'))
  await reloaded.click('roomStart')
  assert.ok(reloaded.html().includes('mjRoomMeta'),reloaded.nodes.mjStatus.textContent)
  assert.ok(reloaded.html().includes('You 東'))
- storage.set('mj.online.v1',guestSeat)
+ storage.set(onlineKey,guestSeat)
  const second=client('May')
  await second.click('rejoin')
  assert.ok(second.html().includes('You 南'))
  assert.ok(second.html().includes('Kai 東'))
- if(reloaded.html().includes('data-t="13"')){
-  await reloaded.click(undefined,{t:'13'})
+ const index=tw?'16':'13'
+ assert.ok(reloaded.html().includes('data-t="'+index+'"'))
+ if(reloaded.html().includes('data-t="'+index+'"')){
+  await reloaded.click(undefined,{t:index})
   assert.equal(sent.at(-1),'discard')
   assert.ok(!reloaded.html().includes('data-t="13"'))
  }
  assert.ok(!storage.has('mahjong.match.v3'))
+ assert.ok(!storage.has('mahjong.match.tw.v1'))
 })
 
 test('table finish and sound switches persist independently of play',t=>{
