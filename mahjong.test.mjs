@@ -246,10 +246,12 @@ test('opponent wins a discard, settles once, and next hand retains balances',()=
  assert.equal(g.end,1)
  assert.deepEqual(g.receipt.balances,[968,1064,984,984])
  assert.match(nodes.mahjong.innerHTML,/Explain hand/)
+ assert.match(nodes.mahjong.innerHTML,/data-act="review"[^<]+<\/button><button class="gold" data-act="new"/)
+ assert.equal(nodes.mahjong.innerHTML.match(/data-act="new"/g).length,2)
  assert.equal(nodes.mahjong.innerHTML.match(/class="mjReviewSeat/g).length,4)
  assert.deepEqual(g.players[0].discards,[{t:28,claimed:true}])
  assert.match(nodes.mahjong.innerHTML,/class="mjTaken"/)
- assert.ok(nodes.mahjong.innerHTML.indexOf('class="mjReview"')<nodes.mahjong.innerHTML.indexOf('data-act="new"'))
+ assert.ok(nodes.mahjong.innerHTML.indexOf('class="mjReview"')<nodes.mahjong.innerHTML.lastIndexOf('data-act="new"'))
  click({act:'help'});assert.match(nodes.mahjong.innerHTML,/144 points/)
  click({act:'help'});click({act:'new'})
  assert.match(nodes.mahjong.innerHTML,/968 pts/)
@@ -567,5 +569,62 @@ test('a winning Kong replacement waits for a decision and retains its bonuses',(
    assert.deepEqual(g.players[0].out,[23])
   }
   click('exit')
+ }
+})
+
+test('shuffle and tile effects recover from phone interruptions across hands',t=>{
+ const saved=['window','localStorage','navigator'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)])
+ t.after(()=>{for(const [key,d] of saved)if(d)Object.defineProperty(globalThis,key,d);else delete globalThis[key]})
+ const contexts=[],pulses=[],hits=[]
+ class AudioContext{
+  state='running'
+  currentTime=0
+  sampleRate=8000
+  constructor(){contexts.push(this)}
+  async resume(){this.state='running'}
+  createBuffer(_,length){return {getChannelData:()=>new Float32Array(length)}}
+  createBufferSource(){return {connect(){},start:at=>hits.push(at)}}
+ }
+ Object.defineProperty(globalThis,'window',{configurable:true,value:{AudioContext}})
+ Object.defineProperty(globalThis,'navigator',{configurable:true,value:{vibrate:p=>pulses.push(p)}})
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:k=>k==='mj.style'?'{"sample":0,"music":false}':null,setItem(){}}})
+ const nodes={mahjong:{},pickMahjong:{},hangar:{}}
+ mountMahjong({getElementById:k=>nodes[k]},()=>{
+  const game=mahjongDeal(true)
+  game.players[0].h[13]=game.drawn=23
+  return game
+ })
+ const click=dataset=>nodes.mahjong.onclick({target:{closest:()=>({dataset})}})
+ enterTable(nodes)
+ assert.ok(hits.at(-1)>1.3)
+ click({act:'selfDraw'})
+ contexts[0].state='interrupted'
+ hits.length=0
+ click({act:'new'})
+ assert.equal(contexts[0].state,'running')
+ assert.ok(hits.at(-1)>1.3)
+ assert.equal(pulses.filter(p=>p.length>10).length,2)
+ click({act:'selfDraw'})
+ contexts[0].state='closed'
+ hits.length=0
+ click({act:'new'})
+ assert.equal(contexts.length,2)
+ const count=hits.length
+ click({t:'0'})
+ assert.ok(hits.length>count)
+ click({act:'exit'})
+})
+
+test('computer thinking times vary within a bounded range at each level',async t=>{
+ const {thinkingTime}=await import('./web/mahjong.mjs')
+ let roll=0
+ t.mock.method(Math,'random',()=>roll)
+ for(let level=0;level<4;level++){
+  roll=0
+  const quick=thinkingTime(level,1)
+  roll=.999
+  const slow=thinkingTime(level,1)
+  assert.ok(quick>350&&slow<1300&&slow-quick>180)
+  assert.ok(thinkingTime(level,3)>slow)
  }
 })

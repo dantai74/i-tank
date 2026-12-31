@@ -458,9 +458,9 @@ button svg{display:block;pointer-events:none}
 .mjIdentity span:last-child{overflow-wrap:anywhere;min-width:0}
 .mjIdentity .mjAvatar{flex:none}
 .mjMatch{flex-wrap:wrap}
-.mjShuffle,.mjBurst{position:fixed;pointer-events:none;inset:0;z-index:6;overflow:hidden;display:grid;place-items:center;animation:mjFade .85s both}
+.mjShuffle,.mjBurst{position:fixed;pointer-events:none;inset:0;z-index:6;overflow:hidden;display:grid;place-items:center;animation:mjFade 1.57s both}
 .mjShuffle i,.mjBurst i{position:absolute}
-.mjShuffle i{width:28px;height:39px;border:3px solid ivory;border-radius:5px;background:repeating-linear-gradient(45deg,#077560 0 3px,#0e8871 3px 6px);box-shadow:0 4px #c8ad75,0 7px 8px #0006;animation:mjMix .65s ease-in-out both}
+.mjShuffle i{width:28px;height:39px;border:3px solid ivory;border-radius:5px;background:repeating-linear-gradient(45deg,#077560 0 3px,#0e8871 3px 6px);box-shadow:0 4px #c8ad75,0 7px 8px #0006;animation:mjMix 1.35s ease-in-out both}
 [data-motion=deal] .mjHand .mjTile{animation:mjDeal .26s backwards}
 [data-motion=discard] .mjLatest>.mjTile{animation:mjDrop .23s ease-out}
 :is([data-motion=Pung],[data-motion=Kong],[data-motion=Chow]) .mjCalled:last-child{animation:mjCall .43s both}
@@ -471,7 +471,7 @@ button svg{display:block;pointer-events:none}
 .mjRare{background:repeating-conic-gradient(#ffcc5526 0deg 5deg,transparent 5deg 12deg);animation-duration:2.1s}
 .mjRare b{font:900 28px serif;background:#881f28;border:double 5px #ffda80;color:#fff1b6;border-radius:45px;padding:12px 25px;box-shadow:0 0 42px #ffc74c99}
 @keyframes mjFade{0%,100%{opacity:0}15%,68%{opacity:1}100%{visibility:hidden}}
-@keyframes mjMix{from{transform:rotate(calc(var(--n)*30deg)) translateY(115px)}55%{transform:rotate(calc(var(--n)*60deg)) translateY(28px)}to{transform:translateX(calc((var(--n) - 5.5)*24px))}}
+@keyframes mjMix{from{transform:rotate(calc(var(--n)*30deg)) translateY(115px)}30%{transform:rotate(calc(var(--n)*30deg + 105deg)) translateY(32px)}62%{transform:rotate(calc(var(--n)*30deg + 245deg)) translateY(74px)}to{transform:translateX(calc((var(--n) - 5.5)*24px))}}
 @keyframes mjDeal{from{opacity:0;translate:0 -55px;rotate:-12deg}}
 @keyframes mjDrop{from{opacity:0;translate:0 -22px;rotate:9deg}}
 @keyframes mjCall{from{scale:.6;translate:0 -22px}55%{scale:1.22;filter:drop-shadow(0 0 9px gold)}}
@@ -545,3 +545,8 @@ button svg{display:block;pointer-events:none}
 .mjReviewTiles small{font-size:8px}
 .mjReviewOut>span{display:flex}
 .mjTaken .mjTile{outline:2px solid #ffbd35;outline-offset:1px}
+.mjSwitches{display:grid;grid-template-columns:1fr 1fr}
+.mjSwitches button:disabled{opacity:.6}
+.mjSwitches button:last-child{grid-column:1/-1}
+.mjShortcuts{display:flex;justify-content:center;gap:6px;margin:4px auto 12px}
+.mjShortcuts button{flex:1;margin:0;min-height:44px;padding:6px;font-size:clamp(12px,3.3vw,15px)}

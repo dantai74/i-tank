@@ -1,6 +1,6 @@
 // Authoritative multiplayer table. Only view() crosses the network.
 import {randomUUID,randomInt} from 'node:crypto'
-import {recordDiscard,takeDiscard,houseSettings,mahjongDeal,mahjongRound,roundAfter,mahjongScore,mahjongClaims,
+import {thinkingTime,recordDiscard,takeDiscard,houseSettings,mahjongDeal,mahjongRound,roundAfter,mahjongScore,mahjongClaims,
  settleMahjong,takeMahjongTile,mahjongView,mahjongStrategy,ownKongs,minus,sorted,
  smartClaim,value,wildTile} from './web/mahjong.mjs'
 
@@ -50,7 +50,7 @@ export class MahjongRoom{
   this.g=mahjongDeal(false,dealer,this.dice,this.r)
   this.pending=null
   this.drawn=this.g.players[dealer].h.at(-1)
-  this.event='deal';this.due=now+1200
+  this.event='deal';this.due=now+1550+thinkingTime(this.level,dealer)
   this.winDraw(false)
  }
  winDraw(kong){
@@ -87,7 +87,7 @@ export class MahjongRoom{
   g.turn=i
   this.drawn=takeMahjongTile(g.wall,p,kong,this.r)
   if(this.drawn==null)return this.finish([],this.context())
-  p.h.push(this.drawn);this.due=now+850
+  p.h.push(this.drawn);this.due=now+thinkingTime(this.level,i)
   this.winDraw(kong)
  }
  discard(t,now){
@@ -140,7 +140,7 @@ export class MahjongRoom{
   takeDiscard(g.players[from]);g.last=null;g.turn=top.i
   p.h=minus(p.h,top.take);p.m.push(sorted([...top.take,t]))
   if(p.m.filter(m=>!m.concealed).length===4)p.liable=from
-  this.event=top.label;this.due=now+1000
+  this.event=top.label;this.due=now+thinkingTime(this.level,top.i)
   if(top.label==='Kong')this.draw(top.i,now,true)
  }
  kong(t,now){
@@ -224,7 +224,8 @@ export class MahjongRoom{
   const q=this.pending
   const choices=q&&!(i in q.answers)?q.options.filter(c=>c.i===i):[]
   const players=g.players.map((p,j)=>({out:p.out,m:p.m,hidden:p.m.map(m=>!!m.concealed),flowers:p.flowers,count:p.h.length,...(g.end!==undefined?{h:p.h,discards:p.discards}:i===j?{h:p.h}:{})}))
-  return {...state,dice:this.dice,history:this.history,position:this.position,balances:this.balances,event:this.event,
+  const pollDelay=!q&&g.end===undefined&&this.computer(g.turn)?Math.max(160,Math.min(1400,this.due-now)):850
+  return {...state,pollDelay,dice:this.dice,history:this.history,position:this.position,balances:this.balances,event:this.event,
    game:{selfDraw:g.turn===i&&this.selfDraw?{faan:this.selfDraw.faan}:undefined,players,left:g.wall.length,turn:g.turn,drawn:g.turn===i&&!q?this.drawn??undefined:undefined,
     short:g.turn===i?this.short:null,end:g.end,winners:g.winners,receipt:g.receipt,last:g.last,
     pending:!!q,seconds:q?Math.max(0,Math.ceil((q.until-now)/1000)):0},choices}

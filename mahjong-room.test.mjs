@@ -178,14 +178,16 @@ test('table mute remembers its state without changing individual audio settings'
  t.after(()=>{globalThis.localStorage=old})
  let style={voice:true,sound:true}
  globalThis.localStorage={getItem:k=>k==='mj.style'?JSON.stringify(style):null,setItem:(k,v)=>{if(k==='mj.style')style=JSON.parse(v)}}
- const nodes={mahjong:{},pickMahjong:{},hangar:{}}
- const button={dataset:{act:'mute'},setAttribute(k,v){this[k]=v}}
+ const panel={showModal(){}}
+ const nodes={mahjong:{querySelector:()=>null,append(){}},pickMahjong:{},hangar:{}}
+ const button={dataset:{act:'style'}}
  for(const muted of [true,false]){
-  mountMahjong({getElementById:k=>nodes[k]})
+  mountMahjong({getElementById:k=>nodes[k],createElement:()=>panel})
   nodes.pickMahjong.onclick()
   nodes.mahjong.onclick({target:{closest:()=>button}})
+  panel.onclick({stopPropagation(){},target:{closest:()=>({dataset:{switch:'muted'}})}})
   assert.equal(style.muted,muted)
-  assert.equal(button['aria-pressed'],String(muted))
+  assert.ok(panel.innerHTML.includes(muted?'All audio Off':'All audio ✓ On'))
   assert.ok(style.sound&&style.voice)
  }
 })
@@ -202,8 +204,10 @@ test('style previews three decoded tile hits and schedules original victory note
    for(const i of [22050,66150,110250])samples[i]=1
    return {sampleRate:44100,duration:4,getChannelData:()=>samples}
   }
+  sampleRate=44100
+  createBuffer(_,n){return {getChannelData:()=>new Float32Array(n)}}
   createGain(){return {gain:param,connect(){}}}
-  createBufferSource(){return {playbackRate:{},connect(){},stop(){},start:(at,offset)=>cuts.push(offset)}}
+  createBufferSource(){return {playbackRate:{},connect(){},stop(){},start:(at,offset)=>{if(offset!==undefined)cuts.push(offset)}}}
   createOscillator(){return {frequency:{},connect(){},stop(){},start:at=>notes.push(at)}}
  }
  globalThis.window={AudioContext}

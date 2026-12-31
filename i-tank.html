@@ -463,9 +463,9 @@ button svg{display:block;pointer-events:none}
 .mjIdentity span:last-child{overflow-wrap:anywhere;min-width:0}
 .mjIdentity .mjAvatar{flex:none}
 .mjMatch{flex-wrap:wrap}
-.mjShuffle,.mjBurst{position:fixed;pointer-events:none;inset:0;z-index:6;overflow:hidden;display:grid;place-items:center;animation:mjFade .85s both}
+.mjShuffle,.mjBurst{position:fixed;pointer-events:none;inset:0;z-index:6;overflow:hidden;display:grid;place-items:center;animation:mjFade 1.57s both}
 .mjShuffle i,.mjBurst i{position:absolute}
-.mjShuffle i{width:28px;height:39px;border:3px solid ivory;border-radius:5px;background:repeating-linear-gradient(45deg,#077560 0 3px,#0e8871 3px 6px);box-shadow:0 4px #c8ad75,0 7px 8px #0006;animation:mjMix .65s ease-in-out both}
+.mjShuffle i{width:28px;height:39px;border:3px solid ivory;border-radius:5px;background:repeating-linear-gradient(45deg,#077560 0 3px,#0e8871 3px 6px);box-shadow:0 4px #c8ad75,0 7px 8px #0006;animation:mjMix 1.35s ease-in-out both}
 [data-motion=deal] .mjHand .mjTile{animation:mjDeal .26s backwards}
 [data-motion=discard] .mjLatest>.mjTile{animation:mjDrop .23s ease-out}
 :is([data-motion=Pung],[data-motion=Kong],[data-motion=Chow]) .mjCalled:last-child{animation:mjCall .43s both}
@@ -476,7 +476,7 @@ button svg{display:block;pointer-events:none}
 .mjRare{background:repeating-conic-gradient(#ffcc5526 0deg 5deg,transparent 5deg 12deg);animation-duration:2.1s}
 .mjRare b{font:900 28px serif;background:#881f28;border:double 5px #ffda80;color:#fff1b6;border-radius:45px;padding:12px 25px;box-shadow:0 0 42px #ffc74c99}
 @keyframes mjFade{0%,100%{opacity:0}15%,68%{opacity:1}100%{visibility:hidden}}
-@keyframes mjMix{from{transform:rotate(calc(var(--n)*30deg)) translateY(115px)}55%{transform:rotate(calc(var(--n)*60deg)) translateY(28px)}to{transform:translateX(calc((var(--n) - 5.5)*24px))}}
+@keyframes mjMix{from{transform:rotate(calc(var(--n)*30deg)) translateY(115px)}30%{transform:rotate(calc(var(--n)*30deg + 105deg)) translateY(32px)}62%{transform:rotate(calc(var(--n)*30deg + 245deg)) translateY(74px)}to{transform:translateX(calc((var(--n) - 5.5)*24px))}}
 @keyframes mjDeal{from{opacity:0;translate:0 -55px;rotate:-12deg}}
 @keyframes mjDrop{from{opacity:0;translate:0 -22px;rotate:9deg}}
 @keyframes mjCall{from{scale:.6;translate:0 -22px}55%{scale:1.22;filter:drop-shadow(0 0 9px gold)}}
@@ -550,6 +550,11 @@ button svg{display:block;pointer-events:none}
 .mjReviewTiles small{font-size:8px}
 .mjReviewOut>span{display:flex}
 .mjTaken .mjTile{outline:2px solid #ffbd35;outline-offset:1px}
+.mjSwitches{display:grid;grid-template-columns:1fr 1fr}
+.mjSwitches button:disabled{opacity:.6}
+.mjSwitches button:last-child{grid-column:1/-1}
+.mjShortcuts{display:flex;justify-content:center;gap:6px;margin:4px auto 12px}
+.mjShortcuts button{flex:1;margin:0;min-height:44px;padding:6px;font-size:clamp(12px,3.3vw,15px)}
 </style></head>
 <body><main id="tank" hidden>
 <header><strong><i>▰</i> i-TANK</strong><span id="mission">01 / COPPER BASIN</span><div class="tools">
@@ -3252,6 +3257,10 @@ function mjGuide(rules,discardOnly){
   mjPair('Tap a row to see a complete example. Gold marks the relevant tiles. Values show one award, not the total. Limit hands pay the selected cap, or 13 faan without a cap. The best grouping wins. Examples assume East in the East round.','點按各行查看完整牌例，金邊標示相關牌。所列番數只計該番種。例牌按本局上限計算，無上限時按十三番計算。若有多種組合，取最高番數。牌例以東圈東風位為準。')+
   awards+mjPair('The estimate shows ordinary discard and self-draw values when one tile away. Otherwise it counts flowers and declared groups. It cannot predict future bonuses or draws.','叫糊時，預計番數顯示一般食銃和自摸的番數範圍。未叫糊時只計花牌及已亮出的組合，不能預知之後的花牌或摸牌。')+'</section>'
 }
+function thinkingTime(level,seat){
+ const base=[950,720,565,525][level]
+ return Math.round(base*(.74+seat*.035+Math.random()*.44))
+}
 function mountMahjong(doc,deal=mahjongDeal){
  const id=x=>doc.getElementById(x)
  const root=id('mahjong')
@@ -3294,7 +3303,7 @@ function mountMahjong(doc,deal=mahjongDeal){
     if(p.time<buffer.duration-.13&&hits.every(h=>Math.abs(h.time-p.time)>.32))hits.push(p)
     if(hits.length===3)break
    }
-   if(hits.length===3)recording={buffer,hits}
+   if(hits.length===3&&hits.every(h=>h.peak>.015))recording={buffer,hits}
   }).catch(()=>{}).finally(()=>{loading=null})
   return loading
  }
@@ -3305,14 +3314,14 @@ function mountMahjong(doc,deal=mahjongDeal){
   const at=audio.currentTime,deal=kind==='deal'
   source.buffer=buffer
   source.playbackRate.value=[1,1.04,.94,.79][style]
-  const length=deal?.68:kind==='select'?.085:[0,.105,.155,.19][style]
+  const length=deal?1.47:kind==='select'?.085:[0,.105,.155,.19][style]
   const volume=(deal?.18:kind==='select'?.12:.32)/Math.max(.35,hit.peak)
   gain.gain.setValueAtTime(0,at)
   gain.gain.linearRampToValueAtTime(volume,at+.003)
   gain.gain.setValueAtTime(volume,at+length*.5)
   gain.gain.linearRampToValueAtTime(0,at+length)
   source.connect(gain);gain.connect(audio.destination)
-  source.start(at,deal?0:Math.max(0,hit.time-.017));source.stop(at+length)
+  source.start(at,deal?Math.max(0,Math.min(buffer.duration-2,hit.time-.45)):Math.max(0,hit.time-.017));source.stop(at+length)
  }
  function winMusic(){
   if(!audio||preferences.muted||preferences.music===false)return
@@ -3334,16 +3343,25 @@ function mountMahjong(doc,deal=mahjongDeal){
  function unlock(){
   try{
    if(preferences.muted||(!preferences.sound&&preferences.music===false))return
-   if(!audio){
+   if(!audio||audio.state==='closed'){
     audio=new (window.AudioContext||window.webkitAudioContext)()
     if(sampleChoice())loadTiles()
    }
-   if(audio.state==='suspended')audio.resume().catch(()=>{})
+   if(['suspended','interrupted'].includes(audio.state))audio.resume().catch(()=>{})
   }catch{}
+ }
+ doc.addEventListener?.('visibilitychange',()=>{
+  if(!doc.hidden&&!root.hidden&&audio)unlock()
+ })
+ const canBuzz=()=>typeof globalThis.navigator?.vibrate==='function'
+ function buzz(pattern){
+  if(!canBuzz()||preferences.haptics===false||doc.hidden)return
+  try{navigator.vibrate(pattern)}catch{}
  }
  const cantonese=()=>globalThis.speechSynthesis?.getVoices().find(v=>/^(yue|zh[-_]HK)/i.test(v.lang))
  function cue(kind){
   if(preferences.muted)return
+  unlock()
   const words={Chow:'吃',Pung:'碰',Kong:'槓',Win:'食糊'}
   if(preferences.voice&&words[kind]&&cantonese()){
    const call=new SpeechSynthesisUtterance(words[kind])
@@ -3353,14 +3371,18 @@ function mountMahjong(doc,deal=mahjongDeal){
   if(kind==='Win'){winMusic();return}
   if(!preferences.sound||!audio||!kind)return
   const style=sampleChoice()
-  if(style&&recording)return recordedHit(kind,style)
+  let layered=false
+  if(style&&recording){
+   try{recordedHit(kind,style);layered=true}catch{recording=null}
+  }
   // A damped tile impact, a softer table resonance and a brief friction sound.
-  const hits=kind==='deal'?17:kind==='Win'?7:kind==='Kong'?4:words[kind]?3:kind==='discard'?2:1
+  const hits=kind==='deal'?35:kind==='Kong'?4:words[kind]?3:kind==='discard'?2:1
   const rate=audio.sampleRate
   for(let i=0;i<hits;i++){
-   const at=audio.currentTime+i*(kind==='deal'?.039:kind==='discard'?.025:.067)+(i?Math.random()*.007:0)
+   const delay=kind==='deal'?(i<32?i*.036+Math.random()*.02:1.2+(i-32)*.11):i*(kind==='discard'?.025:.067)
+   const at=audio.currentTime+delay
    const f=[1,1.19,1.03,.77][style]*(kind==='select'?505:425)*(.93+Math.random()*.14)
-   const volume=(kind==='deal'?.058:kind==='select'?.064:.115)*(kind==='discard'&&i?.38:1)
+   const volume=(layered?.38:1)*(kind==='deal'?(i<32?.038+Math.random()*.026:.095):kind==='select'?.064:.115)*(kind==='discard'&&i?.38:1)
    const buffer=audio.createBuffer(1,Math.ceil(rate*.094),rate)
    const samples=buffer.getChannelData(0)
    let friction=0
@@ -3383,19 +3405,22 @@ function mountMahjong(doc,deal=mahjongDeal){
   }
   if(preferences.muted||!preferences.voice)globalThis.speechSynthesis?.cancel()
  }
- const muteLabel=()=>preferences.muted?'🔇 靜音':'🔊 聲音'
+ const muteLabel=()=>preferences.muted?'🔇 設定':'🔊 設定'
+ const settingsButton=()=>'<button data-act="style" aria-haspopup="dialog" aria-label="Sound and table settings">'+muteLabel()+'</button>'
  function stylePanel(){
   const panel=doc.createElement('dialog')
   panel.className='mjGallery mjStyle'
   const paint=()=>{
-   panel.innerHTML='<div class="mjGalleryTop">牌桌 · Table style<button data-done>完成 · Done</button></div>'+
+   panel.innerHTML='<div class="mjGalleryTop">設定 · Settings<button data-done>完成 · Done</button></div>'+
     '<div class="mjNetButtons">'+[['jade','翡翠 · Jade'],['blue','夜藍 · Midnight'],['ruby','朱紅 · Ruby']].map(([v,label])=>
     '<button data-felt="'+v+'" aria-pressed="'+(preferences.felt===v)+'">'+label+'</button>').join('')+'</div>'+
+    '<div class="mjSwitches"><button data-switch="muted">聲音 · All audio '+(preferences.muted?'Off':'✓ On')+'</button>'+
+    '<button data-switch="haptics" '+(canBuzz()?'':'disabled')+'>震動 · Haptics '+(!canBuzz()?'unavailable':preferences.haptics===false?'Off':'✓ On')+'</button>'+
     '<button data-switch="sound">牌聲 · Tile sounds '+(preferences.sound?'✓ On':'Off')+'</button> '+
     '<button data-switch="music">勝利曲 · Win music '+(preferences.music!==false?'✓ On':'Off')+'</button>'+
+    '<button data-switch="voice">廣東話 · Cantonese '+(preferences.voice?'✓ On':'Off')+'</button></div>'+
     '<div class="mjNetButtons">'+tileStyles.map((label,i)=>'<button data-sample="'+i+'" aria-pressed="'+(sampleChoice()===i)+'">▶ '+label+'</button>').join('')+'</div>'+
     '<small>'+(sampleChoice()?(recording?'Edited <a href="https://orangefreesounds.com/mahjong-tiles-sound-effect/" target="_blank" rel="noopener">Mahjong Tiles · Alexander</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>':'Synth preview · recording '+(loading?'loading…':'unavailable')):'Synthesized tiles')+'</small><br>'+
-    '<button data-switch="voice">廣東話 · Cantonese '+(preferences.voice?'✓ On':'Off')+'</button>'+
     (preferences.muted?'<p>已靜音 · All sounds muted at the table.</p>':'')+
     (cantonese()?'':'<p>未有廣東話語音 · Cantonese calls need a Cantonese voice on this device.</p>')
   }
@@ -3419,9 +3444,16 @@ function mountMahjong(doc,deal=mahjongDeal){
     }
     paint();cue('discard');return
    }
-   if(d.switch==='music')preferences.music=preferences.music===false
+   if(d.switch==='haptics'){
+    preferences.haptics=preferences.haptics===false
+    if(preferences.haptics)buzz([16,60,15])
+    else if(canBuzz())navigator.vibrate(0)
+   }
+   else if(d.switch==='music')preferences.music=preferences.music===false
    else if(d.switch)preferences[d.switch]=!preferences[d.switch]
    saveStyle()
+   const button=root.querySelector?.('.mjMatch [data-act="style"]')
+   if(button)button.textContent=muteLabel()
    applyFelt();paint();unlock();if(d.switch==='music')winMusic();else cue(d.switch==='voice'?'Pung':'select')
   }
   clearTimeout(timer)
@@ -3437,13 +3469,17 @@ function mountMahjong(doc,deal=mahjongDeal){
   effect=''
   root.setAttribute?.('data-motion',kind)
   if(!kind||help)return
+  if(kind==='deal')buzz([16,93,12,75,16,104,12,81,14,118,17,86,13,122,18,116,16,110,21,90,23])
+  else if(kind==='Win')buzz([32,74,32,75,65])
+  else if(kind==='discard'&&g.last?.by===0)buzz(13)
+  else if(['Kong','Chow','Pung'].includes(kind))buzz([12,50,15])
   cue(kind)
   if(kind==='deal'||kind==='Win'){
    const rare=kind==='Win'&&[g.receipt,...(g.receipt?.others||[])].some(s=>s?.raw>=10)
    const cls=kind==='deal'?'mjShuffle':'mjBurst'+(rare?' mjRare':'')
    const bits=Array.from({length:kind==='deal'?12:32},(_,i)=>'<i style="--n:'+i+'"></i>').join('')
    root.insertAdjacentHTML?.('beforeend','<div aria-hidden="true" class="'+cls+'">'+bits+(rare?'<b>十番以上</b>':'')+'</div>')
-   root.querySelector?.('.mjHand')?.querySelectorAll('.mjTile').forEach((el,i)=>el.style.animationDelay=(240+i*22)+'ms')
+   root.querySelector?.('.mjHand')?.querySelectorAll('.mjTile').forEach((el,i)=>el.style.animationDelay=(915+i*31)+'ms')
   }
  }
  const onlineKey='mj.online.v1'
@@ -3453,7 +3489,7 @@ function mountMahjong(doc,deal=mahjongDeal){
   try{return JSON.parse(sessionStorage.getItem(onlineKey))}catch{return null}
  }
  function onlineMenu(){
-  return '<div class="mjNetButtons"><button data-act="style">牌桌 · Style</button><button data-act="online">好友桌 · Play online</button>'+
+  return '<div class="mjNetButtons"><button data-act="style">設定 · Settings</button><button data-act="online">好友桌 · Play online</button>'+
    (storedSeat()?'<button data-act="rejoin">重連 · Rejoin</button>':'')+'</div>'
  }
  function onlineForm(){
@@ -3489,7 +3525,7 @@ function mountMahjong(doc,deal=mahjongDeal){
   const signature=JSON.stringify([rev,data.controller,data.users,data.choices])
   const changed=online?.signature!==signature
   const newMove=online?.rev!==rev
-  online={id:me,key,code,rev,signature,host:me===data.controller,users:data.users,countdown:data.countdown}
+  online={id:me,key,code,rev,signature,pollDelay:data.pollDelay,host:me===data.controller,users:data.users,countdown:data.countdown}
   try{sessionStorage.setItem(onlineKey,JSON.stringify({key,code}))}catch{}
   if(!changed){
    data.countdown.forEach((n,i)=>{
@@ -3556,7 +3592,7 @@ function mountMahjong(doc,deal=mahjongDeal){
    clearTimeout(timeout)
    if(request===requestNo){
     connecting=false
-    if(online)networkTimer=setTimeout(()=>roomRequest(),850)
+    if(online)networkTimer=setTimeout(()=>roomRequest(),online.pollDelay||850)
    }
   }
  }
@@ -3612,9 +3648,9 @@ function mountMahjong(doc,deal=mahjongDeal){
  }
  function matchBar(clean=false){
   const toggle=help||g.end!==undefined?'':'<button data-act="clean" aria-pressed="'+clean+'">'+(clean?'完整 · Full':'簡潔 · Clean')+'</button>'
-  if(clean)return '<div class="mjMatch"><button data-act="exit">‹ Arcade</button><span>'+roundLabel(position)+'</span><button data-act="mute" aria-label="Mute all sounds" aria-pressed="'+!!preferences.muted+'">'+muteLabel()+'</button>'+toggle+'</div>'
+  if(clean)return '<div class="mjMatch"><button data-act="exit">‹ Arcade</button><span>'+roundLabel(position)+'</span>'+settingsButton()+toggle+'</div>'
   const r=rules()
-  return '<div class="mjMatch">'+toggle+'<button data-act="mute" aria-label="Mute all sounds" aria-pressed="'+!!preferences.muted+'">'+muteLabel()+'</button><button data-act="style">牌桌 · Style</button><button data-act="history">紀錄 · History</button><span>'+roundLabel(position)+' · '+r.min+'–'+(r.cap||'∞')+' 番</span><span class="mjDice'+(rolling?' rolling':'')+'" aria-label="Dice '+dice.join(' and ')+'">'+dice.map(d=>'⚀⚁⚂⚃⚄⚅'[d-1]).join('')+'</span></div>'+
+  return '<div class="mjMatch">'+toggle+settingsButton()+'<button data-act="history">紀錄 · History</button><span>'+roundLabel(position)+' · '+r.min+'–'+(r.cap||'∞')+' 番</span><span class="mjDice'+(rolling?' rolling':'')+'" aria-label="Dice '+dice.join(' and ')+'">'+dice.map(d=>'⚀⚁⚂⚃⚄⚅'[d-1]).join('')+'</span></div>'+
     (saveFailed?'<small>無法儲存 · Local saving unavailable</small>':'')
  }
 
@@ -3647,7 +3683,7 @@ function mountMahjong(doc,deal=mahjongDeal){
   start(false)
  }
  const tableView=()=>mahjongView(g.players,balances,g.wall.length)
- function later(fn){clearTimeout(timer);timer=setTimeout(fn,[950,650,420,420][level])}
+ function later(fn,delay){clearTimeout(timer);timer=setTimeout(fn,delay+thinkingTime(level,g.turn))}
  function start(lesson){
   effect='deal'
   clearTimeout(timer);root.scrollTop=0;updateSeats()
@@ -3701,6 +3737,7 @@ function mountMahjong(doc,deal=mahjongDeal){
   play()
  }
  function play(){
+  const dealDelay=effect==='deal'?1550:0
   hint='';selected=-1;choices=[];render()
   if(!g.turn)return
   later(()=>{
@@ -3709,7 +3746,7 @@ function mountMahjong(doc,deal=mahjongDeal){
    const t=level>=2?mahjongStrategy(p,g.turn,conditions(),tableView(),level).t:
     ranked[level===0&&h.length>1&&Math.random()<.3?1:0]
    discard(t)
-  })
+  },dealDelay)
  }
  function declareKong(t){
   if(!ownKongs(g,rules()).includes(t))return
@@ -3803,9 +3840,10 @@ function mountMahjong(doc,deal=mahjongDeal){
  function receipt(){
   const r=g.receipt,w=g.end
   const stage=online?.step||roundAfter(position,g,rules())
+  const nextButton=stage.complete||online&&!online.host?'':'<button class="gold" data-act="new">下一局 · Next hand</button>'
   const next=stage.complete?'<h2>完場 · Final rankings</h2>'+logbook()+'<button class="gold" data-act="fresh">新局 · New match</button>':
-   online&&!online.host?'<p>等待房主 · Waiting for host</p>':'<p>'+(stage.next===position?'連莊 · Dealer stays':'輪莊 · '+roundLabel(stage.next))+'</p><button class="gold" data-act="new">下一局 · Next hand</button>'
-  const review='<button class="mjJump" data-act="review">覆盤 · Review all hands ↓</button>'
+   online&&!online.host?'<p>等待房主 · Waiting for host</p>':'<p>'+(stage.next===position?'連莊 · Dealer stays':'輪莊 · '+roundLabel(stage.next))+'</p>'+nextButton
+  const review='<div class="mjShortcuts"><button class="mjJump" data-act="review">覆盤 · Review all hands ↓</button>'+nextButton+'</div>'
   const table='<table><caption>結算 · Table balances</caption><thead><tr><th>Player</th><th>Change</th><th>Points</th></tr></thead><tbody>'+balances.map((v,i)=>{
    const delta=r?.change[i]||0
    return '<tr><td>'+avatar(i)+' '+seat[i]+'</td><td>'+(delta>0?'+':'')+delta+'</td><td>'+v+'</td></tr>'
@@ -3961,14 +3999,6 @@ function mountMahjong(doc,deal=mahjongDeal){
   if(a==='review'||a==='scores'){
    const section=root.querySelector(a==='review'?'.mjReview':'.mjReceipt')
    if(section)root.scrollTop+=section.getBoundingClientRect().top-root.getBoundingClientRect().top-(root.querySelector('.mjBar')?.offsetHeight||0)-12
-   return
-  }
-  if(a==='mute'){
-   preferences.muted=!preferences.muted
-   saveStyle()
-   el.textContent=muteLabel()
-   el.setAttribute('aria-pressed',String(preferences.muted))
-   unlock();cue('select')
    return
   }
   unlock()
