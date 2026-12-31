@@ -218,6 +218,7 @@ test('armored enemies only explode on the lethal hit',()=>{
 test('Pages uses Render for multiplayer while local and Render clients use their own API',()=>{
  const configure=new Function('window','location',readFileSync('web/config.js','utf8')+'\nreturn window.SERVER')
  assert.equal(configure({},{hostname:'dantai74.github.io'}),'https://i-tank.onrender.com')
+ assert.equal(configure({},{protocol:'file:'}),'https://i-tank.onrender.com')
  for(const hostname of ['localhost','192.168.1.10','i-tank.onrender.com']){
   assert.equal(configure({},{hostname}),'')
  }

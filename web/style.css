@@ -563,3 +563,15 @@ button svg{display:block;pointer-events:none}
 }
 .mjVoicePreview{gap:2px;margin:4px auto 12px}
 .mjVoicePreview button{min-height:36px;padding:6px}
+#mjSupport{font-size:14px;line-height:1.45}
+#mjSupport summary{cursor:pointer;padding:12px 0;color:#ffe09c}
+.serverSupport a{display:flex;align-items:center;justify-content:center;min-height:44px;margin:6px 0;border-radius:12px;background:#123c3c;color:#a3f4ea;text-decoration:underline;text-underline-offset:3px;touch-action:manipulation}
+.serverSupport p{margin:9px 0}
+#serverHelp{width:min(440px,94vw);max-height:90dvh;padding:0 16px 16px;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;background:#0b2032;color:#e8f4fc;border:1px solid #6094af;border-radius:18px;font:500 15px/1.4 system-ui}
+#serverHelp::backdrop{background:#030d18d9}
+#serverHelp form{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;background:#0b2032;padding:10px 0}
+.serverSupport button,#mahjong .serverSupport button{padding:10px 14px;border-radius:12px;background:#adecf7;color:#09253c;font:700 14px system-ui;min-height:42px}
+.serverSupport [data-report]{color:#ffe195}
+#brief .airLinks{display:flex;width:85%;justify-content:center;gap:2cqw}
+#brief .airLinks button{width:auto;padding:0 3cqw;font-size:3.6cqw}
+#menu:has(input) button[data-action="SERVER HELP"]{position:absolute;top:4px;right:5px;width:auto;min-height:30px;height:auto;font:700 clamp(9px,2.4vw,12px) system-ui;padding:5px 7px}

@@ -1048,6 +1048,7 @@ export function mountFlight(doc,launchTank,getContext){
   by('airRestart').hidden=!paused||!!session
   by('squad').hidden=!ready;by('airJoin').hidden=!ready
   by('airCode').hidden=!ready
+  by('airHelp').hidden=!(ready||lobby||state==='error'||state==='link')
   by('backGames').textContent=session||['link','error'].includes(state)?'Leave squad':'Game selection'
   by('airTrack').textContent='♫ '+scores[s.stage].title
   by('airTrack').hidden=!ready&&!paused&&!result

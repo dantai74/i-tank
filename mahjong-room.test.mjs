@@ -284,3 +284,64 @@ test('online review reveals all hands only after settlement and preserves the cl
  r.act(0,{action:'next',rev:r.rev},0)
  assert.equal(r.view(3,0).game.players[0].h,undefined)
 })
+
+test('health reports supported Mahjong variants, and the room endpoint identifies itself',async()=>{
+ let status,data
+ const get=async url=>{
+  await handler({method:'GET',url},{setHeader(){},writeHead(s){status=s},end(s){data=JSON.parse(s)}})
+ }
+ await get('/api/health')
+ assert.equal(status,200)
+ assert.equal(data.mahjong,'0.9')
+ assert.deepEqual(data.variants,['hk','tw'])
+ await get('/api/mahjong')
+ assert.equal(status,405)
+ assert.equal(data.error,'POST required')
+})
+test('Host distinguishes a pre-Mahjong backend from an invalid join code',async t=>{
+ const previous={window:globalThis.window,fetch:globalThis.fetch}
+ t.after(()=>Object.assign(globalThis,previous))
+ globalThis.window={SERVER:'https://example.test'}
+ const nodes={mahjong:{},pickMahjong:{},hangar:{},mjNick:{value:''},mjCode:{value:'ABC123'},mjStatus:{},mjSupport:{open:false}}
+ mountMahjong({getElementById:key=>nodes[key]})
+ nodes.pickMahjong.onclick()
+ const click=act=>nodes.mahjong.onclick({target:{closest:()=>({dataset:{act}})}})
+ click('online')
+ globalThis.fetch=async()=>({ok:false,status:404,json:async()=>'Room unavailable'})
+ await click('createRoom')
+ assert.match(nodes.mjStatus.textContent,/Render server/)
+ assert.equal(nodes.mjSupport.open,true)
+ for(const url of ['https://dashboard.render.com/','https://render.com/docs/deploys#manual-deploys','https://i-tank.onrender.com/api/health']){
+  assert.ok(nodes.mahjong.innerHTML.includes('href="'+url+'" target="_blank" rel="noopener noreferrer"'))
+ }
+ nodes.mjSupport.open=false
+ globalThis.fetch=async()=>({ok:false,status:404,json:async()=>({error:'Room unavailable'})})
+ await click('joinRoom')
+ assert.match(nodes.mjStatus.textContent,/room code/)
+ assert.equal(nodes.mjSupport.open,false)
+})
+
+test('all three games check server support without creating rooms',async t=>{
+ const {checkArcadeServer}=await import('./web/mahjong.mjs')
+ const prev=globalThis.fetch
+ t.after(()=>{globalThis.fetch=prev})
+ let data
+ await handler({url:'/api/health',method:'GET'},{setHeader(){},writeHead(){},end(s){data=JSON.parse(s)}})
+ const report={},button={parentElement:{querySelector:()=>report}}
+ globalThis.fetch=async(url,options)=>{
+  assert.equal(url,'https://i-tank.onrender.com/api/health')
+  assert.equal(options.body,undefined)
+  return {ok:true,json:async()=>data}
+ }
+ for(const game of ['Mahjong Club','i-Tank','Skybreak']){
+  await checkArcadeServer(button,game)
+  assert.ok(report.textContent.includes(game+' supported'))
+  assert.equal(button.disabled,false)
+ }
+ data={ok:true}
+ await checkArcadeServer(button,'Skybreak')
+ assert.match(report.textContent,/unconfirmed/)
+ globalThis.fetch=async()=>{throw Error('offline')}
+ await checkArcadeServer(button,'i-Tank')
+ assert.match(report.textContent,/unreachable/)
+})

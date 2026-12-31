@@ -255,7 +255,7 @@ export async function mahjongRequest(req,res){
    do{code=randomUUID().slice(0,6).toUpperCase()}while(tables.has(code))
    table=new MahjongRoom(data,now);tables.set(code,table)
   }
-  check(table,'Room unavailable',404)
+  check(table,data.action==='join'?'Room code not found. Check the code or ask the host for a new one.':'Room expired or server restarted. Host a new room to continue.',404)
   if(['create','join'].includes(data.action))user=table.join(data,now)
   else{
    user=table.users.find(u=>u.key&&u.key===data.key)

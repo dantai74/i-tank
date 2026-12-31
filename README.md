@@ -2,6 +2,10 @@
 
 Open **i-tank.html** directly to choose any of the three games for solo play. Run `node build.mjs` after changing web sources to refresh this self-contained file. Run `node --test` with Node 24.2 or later. No package installation required.
 
+## Multiplayer troubleshooting
+
+Open **Server help** from i-Tank Multiplayer or Skybreak’s squad menu, or **Render help** in Mahjong Club’s Friends screen. **Check server** contacts Render without creating a room. The health report lists supported games and the deployed revision when available. If the server is waking up, wait a minute and retry. Check the room code before redeploying. The dashboard link requires owner access and redeploying ends active rooms.
+
 ## Offline travel
 
 While connected, open the arcade on the device you will take with you. On iPhone, use Safari’s **Share → Add to Home Screen**, then open Pocket Arcade from that icon before downloading. Tap **Save offline** on the game chooser and wait for **Offline ready · All 3 solo games**. Turn on airplane mode, close the arcade and reopen it from the same icon to check before leaving.

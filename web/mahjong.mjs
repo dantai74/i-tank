@@ -923,6 +923,34 @@ export function thinkingTime(level,seat){
  const base=[950,720,565,525][level]
  return Math.round(base*(.74+seat*.035+Math.random()*.44))
 }
+export function arcadeSupport(game){
+ const link=(url,label)=>'<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>'
+ return '<p>'+game+' · If the server is waking up, allow a minute before retrying.</p>'+
+  '<button data-act="checkServer">檢查連線 · Check server</button><p role="status" data-report></p>'+
+  link('https://i-tank.onrender.com/api/health','伺服器狀態 · Health report')+
+  '<p>只有管理員可重新部署 · Service owner only</p>'+
+  '<p>Open <b>i-tank → Deploys → Manual Deploy → Deploy latest commit</b>. Wait for <b>Live</b>, then retry in the game.</p>'+
+  '<p>重新部署會結束所有房間 · Redeploying closes active rooms.</p>'+
+  link('https://dashboard.render.com/','管理面板 · Render Dashboard')+
+  link('https://render.com/docs/deploys#manual-deploys','重新部署指南 · Redeploy guide')
+}
+export async function checkArcadeServer(button,game){
+ const report=button.parentElement.querySelector('[data-report]')
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),65000)
+ button.disabled=true
+ report.textContent='Checking Render…'
+ try{
+  const response=await fetch('https://i-tank.onrender.com/api/health',{cache:'no-store',signal:controller.signal})
+  if(!response.ok)throw Error()
+  const info=await response.json()
+  if(!info.ok)throw Error()
+  const version=info.revision?' · '+info.revision:''
+  const supported=info.games?.includes(game)
+  report.textContent=(supported?'Online · '+game+' supported':info.games?'Server online. '+game+' unavailable. Check deployment.':'Server online. Older health report, game support unconfirmed.')+version
+ }catch{
+  report.textContent='Render unreachable. Check your connection or retry after a minute.'
+ }finally{clearTimeout(timeout);button.disabled=false}
+}
 export function mountMahjong(doc,deal=mahjongDeal){
  const id=x=>doc.getElementById(x)
  const root=id('mahjong')
@@ -1182,16 +1210,24 @@ export function mountMahjong(doc,deal=mahjongDeal){
   return '<div class="mjNetButtons"><button data-act="style">設定 · Settings</button><button data-act="online">好友桌 · Play online</button>'+
    (storedSeat()?'<button data-act="rejoin">重連 · Rejoin</button>':'')+'</div>'
  }
+ function renderSupport(){
+  return '<details id="mjSupport" class="mjHouse serverSupport"><summary>伺服器支援 · Render help</summary>'+arcadeSupport('Mahjong Club')+'</details>'
+ }
  function onlineForm(){
   root.scrollTop=0
   root.innerHTML='<div class="mjPicker"><h2>好友桌 · Friends</h2><p>'+(tw?'台灣 · 16':'香港 · 13')+' · 2–4 players · Computers fill empty seats</p>'+
    '<label>暱稱 · Nickname <input id="mjNick" maxlength="16" placeholder="Your name" autocomplete="off"></label>'+
    '<div class="mjPresets">'+zodiac.map((icon,i)=>'<button data-portrait="'+i+'" aria-pressed="'+(i===roomAvatar)+'"><span>'+icon+'</span>'+zodiacNames[i]+'</button>').join('')+'</div>'+
    '<div class="mjConnect"><button class="gold" data-act="createRoom">開桌 · Host</button><input id="mjCode" maxlength="6" placeholder="Room code" aria-label="Room code" autocapitalize="characters"><button data-act="joinRoom">加入 · Join</button></div>'+
-   '<p id="mjStatus" role="status">Host uses your selected house rules. Guests use the host’s rules.</p><button data-act="setup">返回 · Setup</button></div>'
+   '<p id="mjStatus" role="status">Host uses your selected house rules. Guests use the host’s rules.</p>'+renderSupport()+'<button data-act="setup">返回 · Setup</button></div>'
   try{id('mjNick').value=localStorage.getItem('mj.name')||''}catch{}
  }
- function netMessage(text){
+ function netMessage(text,support=false){
+  const panel=id('mjSupport')
+  if(support&&panel&&!panel.open){
+   panel.open=true
+   panel.scrollIntoView?.({block:'nearest'})
+  }
   const el=id('mjStatus')
   if(el){el.textContent=text;el.hidden=!text}
  }
@@ -1209,7 +1245,7 @@ export function mountMahjong(doc,deal=mahjongDeal){
    '<p>'+data.rules.name+' · '+(data.rules.variant==='tw'?data.rules.stake+' 底 · '+data.rules.rate+' / 台':'Hong Kong · '+data.rules.min+'–'+(data.rules.cap||'∞')+' 番')+' · '+opponentLevels[data.level]+'</p>'+
    (data.rules.variant==='tw'?'<details class="mjHouse"><summary>牌規 · Room rules</summary>'+Object.entries(twFields).map(([key,[zh,en,values,labels]])=>'<p>'+zh+' · '+en+' · '+(labels?.[values.indexOf(data.rules[key])]??data.rules[key])+'</p>').join('')+'</details>':'')+
    (data.controller===data.id?'<button class="gold" data-act="roomStart">開始 · Start match</button>':'<p>Waiting for host…</p>')+
-   '<p id="mjStatus" role="status"></p><button data-act="exit">離開 · Leave</button></div>'
+   '<p id="mjStatus" role="status"></p>'+renderSupport()+'<button data-act="exit">離開 · Leave</button></div>'
  }
  function acceptRoom(data){
   const {id:me,code,key,rev}=data
@@ -1270,19 +1306,33 @@ export function mountMahjong(doc,deal=mahjongDeal){
   if(!session)netMessage('Connecting… A sleeping server may take a minute.')
   try{
    const response=await fetch(serverPath(),{method:'POST',signal:controller.signal,body:JSON.stringify({action,code:session?.code,key:session?.key,rev:session?.rev,...extra})})
-   const data=await response.json()
+   const data=await response.json().catch(()=>null)
    if(request!==requestNo)return
    if(!response.ok){
+    // Pre-Mahjong servers return a JSON string from the tank room handler.
+    if(response.status===404&&(typeof data==='string'||action==='create'||!data)){
+     netMessage('Mahjong hosting is unavailable on this server. The host needs to deploy the latest Render server.',true)
+     return
+    }
     if(response.status===403||response.status===404){
      if(session||action==='poll')try{sessionStorage.removeItem(onlineKey())}catch{}
      if(session){online=null;onlineForm()}
     }
-    netMessage(data.error||'Room unavailable')
+    const missing=action==='join'?'Check the room code or ask the host for a new one.':'Room expired or server restarted. Host a new room.'
+    netMessage(response.status===404?missing:data?.error||'Server unavailable. Please retry shortly.',response.status>=500)
+    return
+   }
+   if(!data?.rules||!data.code||!data.key){
+    netMessage('Invalid room response. Check the game server deployment.',true)
+    return
+   }
+   if(action==='create'&&tw&&data.rules.variant!=='tw'){
+    netMessage('The server only supports Hong Kong rooms. Deploy Mahjong v0.9 on Render for Taiwanese rooms.',true)
     return
    }
    netMessage('');acceptRoom(data)
   }catch{
-   if(request===requestNo)netMessage(session?'Reconnecting…':'Cannot connect. Use the hosted game or local Node server.')
+   if(request===requestNo)netMessage(session?'Reconnecting…':'Cannot connect. Use the hosted game or local Node server.',!session)
   }finally{
    clearTimeout(timeout)
    if(request===requestNo){
@@ -1707,6 +1757,7 @@ export function mountMahjong(doc,deal=mahjongDeal){
   const el=e.target.closest('button')
   if(!el||el===ignoreClick)return
   const a=el.dataset.act,t=el.dataset.t
+  if(a==='checkServer')return checkArcadeServer(el,'Mahjong Club')
   if(a==='review'||a==='scores'){
    const section=root.querySelector(a==='review'?'.mjReview':'.mjReceipt')
    if(section)root.scrollTop+=section.getBoundingClientRect().top-root.getBoundingClientRect().top-(root.querySelector('.mjBar')?.offsetHeight||0)-12

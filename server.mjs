@@ -25,7 +25,10 @@ export async function handler(req,res){
   }catch{tileRecording=null;return send('Recording unavailable',503)}
  }
  if(path==='/api/mahjong')return mahjongRequest(req,res)
- if(path==='/api/health')return send({ok:true})
+ if(path==='/api/health'){
+  res.setHeader('Cache-Control','no-store')
+  return send({ok:true,games:['i-Tank','Skybreak','Mahjong Club'],mahjong:'0.9',variants:['hk','tw'],revision:process.env.RENDER_GIT_COMMIT?.slice(0,7)})
+ }
  if(!path.startsWith('/api/')){
  if(!['/','/offline.js','/sw.js','/mahjong.mjs','/sky-audio.mjs','/sky3d.mjs','/flight.mjs','/game.mjs','/app.mjs','/index.html','/style.css','/config.js','/manifest.webmanifest','/tank-180.png','/tank-192.png','/tank-512.png'].includes(path))return send('Missing',404)
  res.setHeader('Content-Type',path.endsWith('.png')?'image/png':path.endsWith('.webmanifest')?'application/manifest+json':path.endsWith('js')?'text/javascript':path.endsWith('css')?'text/css':'text/html')

@@ -1,4 +1,4 @@
-import {mountMahjong} from './mahjong.mjs'
+import {mountMahjong,arcadeSupport,checkArcadeServer} from './mahjong.mjs'
 import {create,step,drive,colors,zones,items,roles,skills,upgrades,bosses,armorColor,nextMission,finalStage} from './game.mjs'
 import {mountFlight} from './flight.mjs'
 const $=s=>document.querySelector(s),screenCtx=$('#tank canvas').getContext('2d'),menu=$('#menu'),pad=$('#pad'),fire=$('#fire')
@@ -556,17 +556,26 @@ $('#sound').onclick=()=>{
  $('#sound').setAttribute?.('aria-label',on?'Mute effects':'Enable effects')
  updateTracks();beep()
 }
+function showServerHelp(game){
+ const dialog=$('#serverHelp')
+ dialog.innerHTML='<form method="dialog"><strong>Render help</strong><button>Close</button></form>'+arcadeSupport(game)
+ const button=dialog.querySelector('[data-act="checkServer"]')
+ button.onclick=()=>checkArcadeServer(button,game)
+ dialog.showModal()
+ dialog.scrollTop=0
+}
+const tankHelp=[()=>showServerHelp('i-Tank'),'SERVER HELP']
 function multi(){
  // Start a single wake-up request while the player chooses a room.
  if(window.SERVER)fetch(window.SERVER+'/api/health',{cache:'no-store'}).catch(()=>{})
- screen('CO-OP','2–4 PLAYERS',[[()=>connect('create'),'CREATE ROOM'],[()=>connect('join',$('input').value.trim().toUpperCase()),'JOIN ROOM'],[home,'BACK']])
+ screen('CO-OP','2–4 PLAYERS',[[()=>connect('create'),'CREATE ROOM'],[()=>connect('join',$('input').value.trim().toUpperCase()),'JOIN ROOM'],tankHelp,[home,'BACK']])
  let field=document.createElement('input');field.placeholder='ROOM CODE';field.autocomplete='off';field.spellcheck=false;field.setAttribute('aria-label','Room code');field.maxLength=5;menu.children[3].before(field)
 }
 async function api(path,data={},signal){
  let r=await fetch(window.SERVER+'/api/'+path+'?'+new URLSearchParams(data),{method:'POST',signal})
  let v=await r.json();if(!r.ok)throw Error(v);return v
 }
-function error(e){home();screen('OFFLINE',e instanceof TypeError||e instanceof SyntaxError?'ROOM SERVER UNAVAILABLE':e.message,[[multi,'TRY AGAIN'],[home,'BACK']])}
+function error(e){home();screen('OFFLINE',e instanceof TypeError||e instanceof SyntaxError?'ROOM SERVER UNAVAILABLE':e.message,[[multi,'TRY AGAIN'],tankHelp,[home,'BACK']])}
 const auth=()=>({room:room.code,key:room.key})
 let linking=null
 function cancelLink(){
@@ -729,3 +738,4 @@ if(document.getElementById?.('hangar'))arcade=mountFlight(document,openTank,()=>
 else openTank()
 
 if(document.getElementById?.('pickMahjong'))mountMahjong(document)
+if(document.getElementById?.('airHelp'))$('#airHelp').onclick=()=>showServerHelp('Skybreak')

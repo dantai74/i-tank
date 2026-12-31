@@ -43,7 +43,7 @@ test('local server serves the shooter module',async()=>{
 function boot(hash=''){
  const nodes={},frames=new Map(),handlers={},ctx=new Proxy({},{get:(_,name)=>name==='createLinearGradient'?()=>({addColorStop(){}}):()=>{}})
  const el=id=>nodes[id]??={style:{},children:[],replaceChildren(){this.children=[]},append(e){this.children.push(e)},classList:{remove(){}},setAttribute(){},getContext:()=>ctx,setPointerCapture(){},getBoundingClientRect:()=>({width:400})}
- const doc={getElementById:el,querySelector:k=>el(k.slice(1)),createElement:()=>({}),addEventListener(k,f){handlers[k]=f}}
+ const doc={getElementById:el,querySelector:k=>el(k.slice(1)),createElement:()=>({before(){},setAttribute(){}}),addEventListener(k,f){handlers[k]=f}}
  const js=readFileSync('i-tank.html','utf8').split('<script>')[1].split('</script>')[0]
  let count=0,request=''
  new Function('document','window','location','requestAnimationFrame','cancelAnimationFrame','setInterval','fetch',js)(doc,{addEventListener(){}},{hash},fn=>{frames.set(++count,fn);return count},k=>frames.delete(k),()=>{},url=>{request=url;return new Promise(()=>{})})
@@ -354,4 +354,24 @@ test('the standalone arcade keeps voice calls exclusive to Mahjong',()=>{
  const mahjong=readFileSync('web/mahjong.mjs','utf8').replaceAll('export ','')
  assert.ok(arcade.includes(mahjong),'Rebuild the standalone arcade with node build.mjs')
  assert.doesNotMatch(arcade.replace(mahjong,''),/speechSynthesis|SpeechSynthesisUtterance/)
+})
+
+test('both shooter menus expose Render help and keep it out of active play',()=>{
+ const {nodes:n}=boot()
+ const check={}
+ n.serverHelp={showModal(){this.open=true},querySelector:()=>check}
+ n.pickTank.onclick()
+ n.menu.children.find(b=>b.textContent==='MULTIPLAYER').onclick()
+ n.menu.children.find(b=>b.textContent==='SERVER HELP').onclick()
+ assert.match(n.serverHelp.innerHTML,/i-Tank · If the server/)
+ assert.match(n.serverHelp.innerHTML,/dashboard\.render\.com/)
+ assert.equal(typeof check.onclick,'function')
+ n.menu.children.find(b=>b.textContent==='BACK').onclick()
+ n.menu.children.find(b=>b.textContent==='GAME SELECTION').onclick()
+ n.pickFlight.onclick()
+ assert.equal(n.airHelp.hidden,false)
+ n.airHelp.onclick()
+ assert.match(n.serverHelp.innerHTML,/Skybreak · If the server/)
+ n.takeoff.onclick()
+ assert.equal(n.airHelp.hidden,true)
 })
