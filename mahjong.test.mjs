@@ -98,6 +98,8 @@ test('late discards group by seat, shrink and magnify without changing the hand'
  mountMahjong({getElementById:k=>nodes[k]},()=>g)
  enterTable(nodes)
  assert.match(root.innerHTML,/mjRiver dense/)
+ assert.equal(root.innerHTML.match(/class="mjStrip"/g).length,4)
+ assert.ok(root.innerHTML.indexOf('data-view="0-0"')<root.innerHTML.indexOf('data-view="0-19"'))
  assert.equal(root.innerHTML.match(/class="mjRow"/g).length,4)
  assert.equal(root.innerHTML.match(/data-view=/g).length,80)
  const before=JSON.stringify(g)
@@ -244,6 +246,10 @@ test('opponent wins a discard, settles once, and next hand retains balances',()=
  assert.equal(g.end,1)
  assert.deepEqual(g.receipt.balances,[968,1064,984,984])
  assert.match(nodes.mahjong.innerHTML,/Explain hand/)
+ assert.equal(nodes.mahjong.innerHTML.match(/class="mjReviewSeat/g).length,4)
+ assert.deepEqual(g.players[0].discards,[{t:28,claimed:true}])
+ assert.match(nodes.mahjong.innerHTML,/class="mjTaken"/)
+ assert.ok(nodes.mahjong.innerHTML.indexOf('class="mjReview"')<nodes.mahjong.innerHTML.indexOf('data-act="new"'))
  click({act:'help'});assert.match(nodes.mahjong.innerHTML,/144 points/)
  click({act:'help'});click({act:'new'})
  assert.match(nodes.mahjong.innerHTML,/968 pts/)
@@ -556,6 +562,7 @@ test('a winning Kong replacement waits for a decision and retains its bonuses',(
   }else{
    click('drop')
    assert.equal(g.end,-1)
+   assert.match(nodes.mahjong.innerHTML,/覆盤 · All hands/)
    assert.equal(g.receipt,undefined)
    assert.deepEqual(g.players[0].out,[23])
   }

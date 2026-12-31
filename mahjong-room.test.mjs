@@ -247,3 +247,26 @@ test('online self-draw stays private until declared and expires on discard',()=>
   }
  }
 })
+
+test('online review reveals all hands only after settlement and preserves the claimed discard',()=>{
+ const r=new MahjongRoom({},0)
+ for(let i=0;i<4;i++)r.join({},0)
+ r.start(0)
+ r.g.players[0].h=[0,1,2,5,6,7,10,10,10,21,22,27,27,23]
+ r.g.players[1].h=[0,1,2,5,6,7,10,10,10,21,22,27,27]
+ for(const p of r.g.players.slice(2))p.h=[0,2,4,6,8,10,12,14,16,18,20,24,26]
+ r.act(0,{action:'discard',rev:r.rev,tile:23},0)
+ const state=r.view(1,0)
+ assert.equal(state.game.players[0].h,undefined)
+ assert.equal(state.game.players[0].discards,undefined)
+ const index=state.choices.findIndex(c=>c.label==='Win')
+ assert.ok(index>=0)
+ r.act(1,{action:'answer',rev:r.rev,index},0)
+ const review=r.view(3,0).game
+ assert.equal(review.end,1)
+ assert.ok(review.players.every(p=>Array.isArray(p.h)))
+ assert.deepEqual(review.players[0].out,[])
+ assert.deepEqual(review.players[0].discards,[{t:23,claimed:true}])
+ r.act(0,{action:'next',rev:r.rev},0)
+ assert.equal(r.view(3,0).game.players[0].h,undefined)
+})

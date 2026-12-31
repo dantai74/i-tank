@@ -346,6 +346,17 @@ export function mahjongClaims(p,t,next,context={},i=0){
  }
  return choices
 }
+// Keep claimed discards in the review without counting them twice during play.
+export function recordDiscard(p,t){
+ p.discards??=p.out.map(t=>({t}))
+ p.discards.push({t})
+ p.out.push(t)
+}
+export function takeDiscard(p){
+ p.discards??=p.out.map(t=>({t}))
+ p.discards.at(-1).claimed=true
+ p.out.pop()
+}
 export function mahjongDeal(lesson=false,dealer=0,dice=[],rules={}){
  const wall=Array.from({length:144},(_,i)=>i<8?34+i:(i-8)%34)
  if(rules.flowers==='off')wall.splice(0,8)
@@ -959,7 +970,7 @@ export function mountMahjong(doc,deal=mahjongDeal){
    return
   }
   if(!data.game){lobby(data);return}
-  if(newMove&&data.event==='deal')root.scrollTop=0
+  if(newMove&&(data.event==='deal'||data.game.end!==undefined))root.scrollTop=0
   const rel=i=>i==null||i<0?i:(i+4-me)%4
   const rotate=a=>a.slice(me).concat(a.slice(0,me))
   mode=data.mode;custom=data.rules;level=data.level;discardOnly=data.rules.discardOnly
@@ -971,7 +982,7 @@ export function mountMahjong(doc,deal=mahjongDeal){
   history=data.history.map(h=>({...h,change:rotate(h.change),winner:rel(h.winner),winners:h.winners.map(w=>({...w,i:rel(w.i)}))}))
   const s=data.game
   online.step=roundAfter(position,s,custom)
-  g={...s,turn:rel(s.turn),end:rel(s.end),wall:{length:s.left},players:rotate(s.players)}
+  g={...s,winners:s.winners?.map(rel),turn:rel(s.turn),end:rel(s.end),wall:{length:s.left},players:rotate(s.players)}
   for(const p of g.players){
    if(!p.h)p.h={length:p.count}
    p.m.forEach((m,k)=>{if(p.hidden[k])m.concealed=true})
@@ -1191,7 +1202,7 @@ export function mountMahjong(doc,deal=mahjongDeal){
  function claim(c){
   effect=c.label
   const p=g.players[c.i],t=g.last.t,from=g.last.by
-  g.players[g.last.by].out.pop()
+  takeDiscard(g.players[g.last.by])
   g.last=null;g.turn=c.i;choices=[]
   if(c.label==='Win'){
    const winners=rules().multi?g.winSeats.filter(i=>i!==0||c.i===0):[c.i]
@@ -1210,7 +1221,7 @@ export function mountMahjong(doc,deal=mahjongDeal){
  function discard(t){
   effect='discard'
   const by=g.turn,p=g.players[by]
-  p.h=minus(p.h,[t]);p.out.push(t)
+  p.h=minus(p.h,[t]);recordDiscard(p,t)
   g.selfDraw=null;g.short=null;g.lesson=false;g.drawn=undefined;g.last={t,by};g.bot=null;hint='';selected=-1
   const options=[]
   for(let d=1;d<=3;d++){
@@ -1240,16 +1251,35 @@ export function mountMahjong(doc,deal=mahjongDeal){
   if(choices.length)render()
   else resolve()
  }
+ function handReview(){
+  const tiles=list=>list.map(t=>tile(t)).join('')
+  const cards=g.players.map((p,i)=>{
+   const won=g.winners?.includes(i)||g.end===i
+   const discards=p.discards||p.out.map(t=>({t}))
+   const sets=p.m.map(m=>'<span class="mjReviewSet">'+tiles(m)+'</span>').join('')
+   const flowers=p.flowers?.length?'<span class="mjReviewSet">'+tiles(p.flowers)+'</span>':''
+   return '<div class="mjReviewSeat'+(won?' mjWon':'')+'">'+
+    '<h3>'+avatar(i)+seat[i]+(won?' · 食糊 Win':'')+'</h3>'+
+    '<div class="mjReviewTiles">'+tiles(sorted(p.h))+sets+flowers+'</div>'+
+    '<small>打出 · Discards ('+discards.length+')</small>'+
+    '<div class="mjReviewTiles mjReviewOut">'+discards.map(({t,claimed})=>
+     '<span'+(claimed?' class="mjTaken" aria-label="Claimed · '+nameOf(t)+'"':'')+'>'+tile(t)+'</span>'
+    ).join('')+'</div></div>'
+  }).join('')
+  return '<section class="mjReview"><h2>覆盤 · All hands</h2><p>金框為已被取走的牌 · Gold outlines mark claimed discards.</p>'+
+   cards+'<button data-act="scores">↑ 結算 · Scores</button></section>'
+ }
  function receipt(){
   const r=g.receipt,w=g.end
   const stage=online?.step||roundAfter(position,g,rules())
   const next=stage.complete?'<h2>完場 · Final rankings</h2>'+logbook()+'<button class="gold" data-act="fresh">新局 · New match</button>':
    online&&!online.host?'<p>等待房主 · Waiting for host</p>':'<p>'+(stage.next===position?'連莊 · Dealer stays':'輪莊 · '+roundLabel(stage.next))+'</p><button class="gold" data-act="new">下一局 · Next hand</button>'
+  const review='<button class="mjJump" data-act="review">覆盤 · Review all hands ↓</button>'
   const table='<table><caption>結算 · Table balances</caption><thead><tr><th>Player</th><th>Change</th><th>Points</th></tr></thead><tbody>'+balances.map((v,i)=>{
    const delta=r?.change[i]||0
    return '<tr><td>'+avatar(i)+' '+seat[i]+'</td><td>'+(delta>0?'+':'')+delta+'</td><td>'+v+'</td></tr>'
   }).join('')+'</tbody></table>'
-  if(!r)return '<div class="mjReceipt"><h2>流局 · Draw</h2>Wall empty. No points exchanged.'+table+next+'</div>'
+  if(!r)return '<div class="mjReceipt"><h2>流局 · Draw</h2>Wall empty. No points exchanged.'+review+table+handReview()+next+'</div>'
   const perWinner=(r,w)=>{
   const how=r.context.from==null?'自摸 · Self-draw':(r.context.rob?'搶槓 · Robbed Kong from ':'出銃 · Discard from ')+seat[r.context.from]+(discardOnly?' · 出銃者包晒 / Discarder pays all':' · 三家付 / Split payment')
   const groups=r.groups.concat(g.players[w].flowers?.length?[g.players[w].flowers]:[])
@@ -1268,7 +1298,7 @@ export function mountMahjong(doc,deal=mahjongDeal){
    <h3>食糊解說 · Explain hand</h3><p>Tap an award to see what earned it.</p>${rows}
    </div>`
   }
-  return `<div class="mjReceipt">${perWinner(r,w)}${(r.others||[]).map(other=>perWinner(other,other.w)).join('')}${table}
+  return `<div class="mjReceipt">${review}${perWinner(r,w)}${(r.others||[]).map(other=>perWinner(other,other.w)).join('')}${table}${handReview()}
    ${stage.complete?next:'<div class="mjContinue">'+next+'</div>'}</div>`
  }
  function river(){
@@ -1276,14 +1306,15 @@ export function mountMahjong(doc,deal=mahjongDeal){
   if(!count)return ''
   const density=count>48?' dense':count>24?' compact':''
   return '<div class="mjRiver'+density+'">'+g.players.map((p,i)=>
-   '<div class="mjRow"><span>'+seat[i]+'</span><div>'+p.out.map((t,j)=>
+   '<div class="mjRow"><span title="'+seat[i]+'">'+seat[i]+'</span><div class="mjStrip" aria-label="'+seat[i]+' discards"><div>'+p.out.map((t,j)=>
     '<button data-view="'+i+'-'+j+'" aria-label="Inspect '+seat[i]+' discard '+(j+1)+', '+nameOf(t)+'">'+tile(t)+'</button>'
-   ).join('')+'</div></div>'
+   ).join('')+'</div></div></div>'
   ).join('')+'</div>'
  }
  function render(){
   stopDrag()
   const scroll=root.querySelector?.('.mjRiver')?.scrollTop||0
+  const strips=Array.from(root.querySelectorAll?.('.mjStrip')||[],el=>({count:el.firstElementChild.childElementCount,x:el.scrollLeft}))
   const hand=handOrder(g),me=g.players[0],end=g.end!==undefined,active=!end&&!g.pending&&!choices.length&&!g.turn
   const clean=!!preferences.clean&&!end&&!help
   root.setAttribute?.('data-clean',String(clean))
@@ -1333,7 +1364,18 @@ export function mountMahjong(doc,deal=mahjongDeal){
   present()
   rolling=false
   const pile=root.querySelector?.('.mjRiver')
-  if(pile)pile.scrollTop=scroll
+  if(pile){
+   pile.scrollTop=scroll
+   pile.querySelectorAll('.mjStrip').forEach((el,i)=>{
+    const old=strips[i]
+    if(old?.count===g.players[i].out.length)el.scrollLeft=old.x
+    else if(g.last?.by===i){
+     const row=el.parentElement.getBoundingClientRect(),box=pile.getBoundingClientRect()
+     if(row.bottom>box.bottom)pile.scrollTop+=row.bottom-box.bottom
+     else if(row.top<box.top)pile.scrollTop+=row.top-box.top
+    }
+   })
+  }
  }
  let drag=null,ignoreClick=null
  function sendDiscard(index){
@@ -1385,6 +1427,11 @@ export function mountMahjong(doc,deal=mahjongDeal){
   const el=e.target.closest('button')
   if(!el||el===ignoreClick)return
   const a=el.dataset.act,t=el.dataset.t
+  if(a==='review'||a==='scores'){
+   const section=root.querySelector(a==='review'?'.mjReview':'.mjReceipt')
+   if(section)root.scrollTop+=section.getBoundingClientRect().top-root.getBoundingClientRect().top-(root.querySelector('.mjBar')?.offsetHeight||0)-12
+   return
+  }
   if(a==='mute'){
    preferences.muted=!preferences.muted
    saveStyle()

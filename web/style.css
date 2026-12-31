@@ -237,12 +237,17 @@ button svg{display:block;pointer-events:none}
 .mjMini{gap:3px;max-width:100%}
 .mjMini .mjTile{width:23px;font-size:11px;box-shadow:none}
 .mjMini small{font-size:7px}
-.mjRiver{--base:clamp(29px,7.45vw,37px);--riverTile:var(--base);width:100%;min-height:0;overflow-y:auto;touch-action:pan-y;display:grid;align-content:start;gap:5px;padding:3px}
+.mjRiver{grid-template-columns:minmax(0,1fr);--base:clamp(29px,7.45vw,37px);--riverTile:var(--base);width:100%;min-height:0;overflow-y:auto;touch-action:pan-y;display:grid;align-content:start;gap:5px;padding:3px}
 .mjRiver.compact{--riverTile:calc(var(--base)*.9)}
 .mjRiver.dense{--riverTile:calc(var(--base)*.8)}
-.mjRow{display:grid;grid-template-columns:54px 1fr;align-items:start;text-align:left;background:#02292159;border-radius:7px;padding:4px}
-.mjRow>span{color:#e8d5a0;font-size:11px;line-height:var(--riverTile)}
-.mjRow>div{display:flex;flex-wrap:wrap;gap:5px 3px}
+.mjRow{display:grid;min-width:0;grid-template-columns:54px minmax(0,1fr);align-items:center;text-align:left;background:#02292159;border-radius:7px;padding:4px}
+.mjRow>span{color:#e8d5a0;font-size:11px;line-height:1.2;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+/* Anchor overflow at the newest end while keeping tiles in chronological order. */
+.mjStrip{overflow-x:auto;overflow-y:hidden;direction:rtl;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scrollbar-width:none}
+.mjStrip::-webkit-scrollbar{display:none}
+.mjStrip>div{direction:ltr;display:flex;width:max-content;min-width:100%;gap:3px;padding:2px 1px 4px;min-height:calc(var(--riverTile)*1.36 + 6px)}
+.mjStrip button{flex:none}
+.mjStrip button:last-child .mjTile{outline:1px solid #ffcd69}
 .mjRow button{display:flex;background:none;border:none;padding:0}
 .mjZoom{position:fixed;inset:0;z-index:20;background:#021914e8;border:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-size:18px}
 .mjZoom .mjTile{width:min(42vw,34dvh,175px);font-size:min(21vw,17dvh,86px)}
@@ -347,7 +352,7 @@ button svg{display:block;pointer-events:none}
 #mahjong summary b{float:right;color:#ffdf98}
 .mjExample{background:#102f2b;border-left:3px solid #ebc579;border-radius:6px;padding:12px;color:#e2f4ec}
 .mjExample b{color:#ffe099}
-.mjContinue{position:sticky;bottom:0;padding:10px;background:#07342ef5}
+.mjContinue{padding:10px;background:#07342ef5}
 .mjContinue button{width:100%;min-height:44px}
 #mahjong:has(.mjHelp,.mjReceipt) .mjBar{position:sticky;top:0;background:#07342e;z-index:3}
 .mjGuide{scroll-margin-top:68px}
@@ -477,7 +482,7 @@ button svg{display:block;pointer-events:none}
 }
 .mjAway{padding:5px;background:#001b20aa;border-radius:10px;overflow-wrap:anywhere}
 .mjAway button{margin:3px;padding:10px;font-size:13px;background:#ffdc8b;color:#352707}
-.mjRow>span{overflow-wrap:anywhere}
+
 
 #hangar{max-height:100dvh;overflow-y:auto;touch-action:pan-y;padding-bottom:max(10px,env(safe-area-inset-bottom))}
 #travel{margin:clamp(8px,1.6dvh,18px) auto 0;display:flex;align-items:center;justify-content:center;gap:12px;color:#bfccdd;font:500 12px/1.35 system-ui;text-align:left}
@@ -525,3 +530,18 @@ button svg{display:block;pointer-events:none}
 #mahjong .mjHand .mjDragging{position:relative;z-index:5;animation:none;translate:0 var(--lift);cursor:grabbing;scale:1.09;outline:3px solid #ffda75;box-shadow:0 7px 12px #001a}
 .mjDragging:after{content:"";position:absolute;bottom:-9px;height:5px;border-radius:4px;background:#ffcf55;left:0;width:calc(100% * var(--progress))}
 .mjStyle a{color:#ffdd94;text-decoration:underline}
+
+/* Final board */
+.mjJump,.mjReview button{background:#10352f;border:1px solid #ddc08288;color:#ffde95;min-height:42px;margin:8px auto}
+.mjReview{margin:18px auto}
+.mjReviewSeat{background:#02191866;border:1px solid #e0f5ee35;border-radius:15px;margin:12px auto;padding:10px;text-align:left}
+.mjReviewSeat.mjWon{border-color:#ffd071;background:#f1ba4010}
+.mjReviewSeat h3{display:flex;align-items:center;gap:9px;margin:0 0 9px;overflow-wrap:anywhere}
+.mjReviewSeat>small{color:#b5dace;display:block;margin-top:10px}
+.mjReviewTiles,.mjReviewSet{display:flex;flex-wrap:wrap;gap:7px 3px;align-items:center;padding:3px 0}
+.mjReviewSet{padding:3px 5px 6px;background:#7abfac35;border-radius:6px}
+.mjReviewTiles .mjTile{width:clamp(28px,7.8vw,36px);font-size:16px;box-shadow:0 2px #b9a57f}
+.mjReviewTiles .suit2{font-size:12px}
+.mjReviewTiles small{font-size:8px}
+.mjReviewOut>span{display:flex}
+.mjTaken .mjTile{outline:2px solid #ffbd35;outline-offset:1px}

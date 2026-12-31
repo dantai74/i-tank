@@ -22,6 +22,12 @@ Open **牌桌 · Style** before or during play to choose Jade, Midnight or Ruby.
 
 Under **Style**, tap **Tap**, **Clack** or **Deep** to preview and select a tile sound. These are short, speed-adjusted excerpts from [Mahjong Tiles Sound Effect by Alexander, Orange Free Sounds](https://orangefreesounds.com/mahjong-tiles-sound-effect/), licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The recording is for noncommercial use. Pages fetches it at deployment and Node fetches it on demand. Offline saving includes the optional recording when available. Soft is synthesized, and all three clip options have synthesized fallbacks. The original victory tune has its own **Win music** switch.
 
+### Discards and hand review
+
+Swipe a player's discard strip sideways to see older tiles. New discards appear on the right. Portrait uses one strip per row and landscape uses a two-by-two grid. Tap a discard to inspect it.
+
+After a win or draw, tap **覆盤 · Review all hands** or scroll past the scores. Each seat shows its final hand, groups, flowers and discards in order. Gold outlines identify tiles taken by other players. In online games, concealed hands are revealed only after settlement. The host starts the next hand.
+
 ### Solo play and rules
 
 Choose a preset and tap a zodiac avatar to play against three computer opponents. Every preset shuffles the opening hand. For the scripted Beginner exercise choose **Rules → Guided hand** before finishing the first hand. Tap **Hint** to select a suggested discard, then **Discard** to confirm. Drag a tile upward about one tile height to discard immediately. A shorter drag snaps back. You can also tap the raised incoming tile once to discard it immediately. For other tiles, select first and tap the highlighted tile again to discard. On a winning draw, choose **自摸 · Self-draw** to settle the hand or discard to keep playing. Choose **簡潔 · Clean** for larger tiles and a prominent latest discard without coaching text. **完整 · Full** restores the controls. **全牌 · Tiles** shows all 42 tile designs. **玩法 · Rules** pauses the game and opens a parallel English and Traditional Chinese guide with examples.

@@ -1,6 +1,6 @@
 // Authoritative multiplayer table. Only view() crosses the network.
 import {randomUUID,randomInt} from 'node:crypto'
-import {houseSettings,mahjongDeal,mahjongRound,roundAfter,mahjongScore,mahjongClaims,
+import {recordDiscard,takeDiscard,houseSettings,mahjongDeal,mahjongRound,roundAfter,mahjongScore,mahjongClaims,
  settleMahjong,takeMahjongTile,mahjongView,mahjongStrategy,ownKongs,minus,sorted,
  smartClaim,value,wildTile} from './web/mahjong.mjs'
 
@@ -93,7 +93,7 @@ export class MahjongRoom{
  discard(t,now){
   const g=this.g,p=g.players[g.turn]
   check(p.h.includes(t))
-  p.h=minus(p.h,[t]);p.out.push(t)
+  p.h=minus(p.h,[t]);recordDiscard(p,t)
   this.selfDraw=null;this.drawn=null;this.event='discard';this.short=null
   this.offer(g.turn,t,now,false)
  }
@@ -128,7 +128,7 @@ export class MahjongRoom{
   this.pending=null
   if(top?.label==='Win'){
    const wins=this.r.multi?accepted.filter(c=>c.label==='Win').map(c=>c.i):[top.i]
-   if(!rob)g.players[from].out.pop()
+   if(!rob)takeDiscard(g.players[from])
    return this.finish(wins,this.context({from,rob}),t)
   }
   if(rob){
@@ -137,7 +137,7 @@ export class MahjongRoom{
   }
   if(!top)return this.draw((from+1)%4,now)
   const p=g.players[top.i]
-  g.players[from].out.pop();g.last=null;g.turn=top.i
+  takeDiscard(g.players[from]);g.last=null;g.turn=top.i
   p.h=minus(p.h,top.take);p.m.push(sorted([...top.take,t]))
   if(p.m.filter(m=>!m.concealed).length===4)p.liable=from
   this.event=top.label;this.due=now+1000
@@ -223,7 +223,7 @@ export class MahjongRoom{
   if(!g)return state
   const q=this.pending
   const choices=q&&!(i in q.answers)?q.options.filter(c=>c.i===i):[]
-  const players=g.players.map((p,j)=>({out:p.out,m:p.m,hidden:p.m.map(m=>!!m.concealed),flowers:p.flowers,count:p.h.length,...(i===j?{h:p.h}:{})}))
+  const players=g.players.map((p,j)=>({out:p.out,m:p.m,hidden:p.m.map(m=>!!m.concealed),flowers:p.flowers,count:p.h.length,...(g.end!==undefined?{h:p.h,discards:p.discards}:i===j?{h:p.h}:{})}))
   return {...state,dice:this.dice,history:this.history,position:this.position,balances:this.balances,event:this.event,
    game:{selfDraw:g.turn===i&&this.selfDraw?{faan:this.selfDraw.faan}:undefined,players,left:g.wall.length,turn:g.turn,drawn:g.turn===i&&!q?this.drawn??undefined:undefined,
     short:g.turn===i?this.short:null,end:g.end,winners:g.winners,receipt:g.receipt,last:g.last,
