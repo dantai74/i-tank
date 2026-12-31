@@ -555,6 +555,17 @@ button svg{display:block;pointer-events:none}
 .mjSwitches button:last-child{grid-column:1/-1}
 .mjShortcuts{display:flex;justify-content:center;gap:6px;margin:4px auto 12px}
 .mjShortcuts button{flex:1;margin:0;min-height:44px;padding:6px;font-size:clamp(12px,3.3vw,15px)}
+
+/* Taiwanese table: reserve a ninth column for the raised draw. */
+.mjVariants button{font-size:clamp(13px,3.6vw,17px);min-height:55px}
+#mahjong[data-variant=tw] .mjHand{display:grid;grid-template-columns:repeat(17,minmax(0,1fr));width:100%;max-width:none;gap:3px;--tw-size:min(5.4vw,11dvh,59px)}
+#mahjong[data-variant=tw] .mjHand .mjTile{width:min(100%,var(--tw-size));font-size:calc(var(--tw-size)*.52);justify-self:center}
+#mahjong[data-variant=tw] .mjHand .suit2{font-size:calc(var(--tw-size)*.38)}
+#mahjong[data-variant=tw] .mjHand small{font-size:calc(var(--tw-size)*.23)}
+@media(orientation:portrait){
+ #mahjong[data-variant=tw] .mjHand{grid-template-columns:repeat(9,minmax(0,1fr));--tw-size:min(10.1vw,8dvh,80px);row-gap:17px}
+ #mahjong[data-variant=tw] .mjHand .mjTile:nth-child(9){grid-column:1}
+}
 </style></head>
 <body><main id="tank" hidden>
 <header><strong><i>▰</i> i-TANK</strong><span id="mission">01 / COPPER BASIN</span><div class="tools">
@@ -598,7 +609,7 @@ button svg{display:block;pointer-events:none}
   </button>
   <button id="pickMahjong" class="cabinet">
    <span class="cart mahArt" aria-hidden="true"><b>東</b><b>中</b><b>發</b></span>
-   <span class="gameName">Mahjong Club <span>↗</span></span><span class="details">Hong Kong · Learn &amp; play</span>
+   <span class="gameName">Mahjong Club <span>↗</span></span><span class="details">Hong Kong · Taiwanese</span>
   </button>
  </div>
  <div id="travel" hidden>
@@ -2653,6 +2664,14 @@ function roundAfter(pos,g,r){
  return {...step,complete:g.end!==undefined&&(r.length===1||step.next>=r.length)}
 }
 function settleMahjong(score,winner,from,r,liable){
+ if(r.variant==='tw'){
+  const delta=[0,0,0,0]
+  for(let i=0;i<4;i++)if(i!==winner&&(from==null||from===i)){
+   const amount=score.base+(winner===score.dealer||i===score.dealer?10:0)
+   delta[i]-=amount;delta[winner]+=amount
+  }
+  return delta
+ }
  const base=score.base*(score.double?2:1)
  if(r.liability&&from==null&&liable!=null){
   const change=[0,0,0,0]
@@ -2704,8 +2723,8 @@ const mjAwards={
 const orphanTiles=[0,8,9,17,18,26,27,28,29,30,31,32,33]
 function isOrphans(h){return h.length===14&&orphanTiles.every(t=>h.includes(t))&&h.every(t=>orphanTiles.includes(t))}
 // Branch on the lowest remaining tile so ambiguous hands can be scored every way.
-function mjGroups(hand,open,visit){
- if(hand.length!==14-open*3||hand.some(t=>t>=34))return false
+function mjGroups(hand,open,visit,target=4){
+ if(hand.length!==2+3*(target-open)||hand.some(t=>t>=34))return false
  function solve(h,pair,groups){
   if(!h.length)return !!pair&&visit(groups,pair)
   const x=h[0],choices=[[x,x,x]]
@@ -2718,8 +2737,8 @@ function mjGroups(hand,open,visit){
  }
  return solve(sorted(hand),null,[])
 }
-function mahjongWin(hand,open=0){
- return (!open&&isOrphans(hand))||mjGroups(hand,open,()=>true)
+function mahjongWin(hand,open=0,r={}){
+ return (r.variant!=='tw'&&!open&&isOrphans(hand))||mjGroups(hand,open,()=>true,r.groups||4)
 }
 function bonusRows(flowers,i,add){
  if(!flowers.length)add('bare')
@@ -2770,7 +2789,65 @@ function wildcardHands(real,count,open,visit){
  }
  return search(sorted(real),count,false,open.length,[])
 }
+// Taiwanese starter table. The shared receipt/AI score field is measured in tai here.
+function taiwanRules(){
+ return {variant:'tw',name:'Taiwanese · 台灣十六張',groups:5,min:0,cap:0,flowers:'normal',wild:'none',
+  length:16,points:1000,discardOnly:true,reserve:16}
+}
+const twAwards={
+ chicken:[0,'基本胡','Basic win','Five groups and a pair qualify even without bonuses.'],
+ self:[1,'自摸','Self-draw','Draw your winning tile with an open hand.'],
+ closed:[1,'門清','Concealed','Win on a discard with no exposed groups.'],
+ closedSelf:[3,'門清一摸三','Concealed self-draw','Includes the concealed and self-draw bonuses.'],
+ match:mjAwards.match,wind:mjAwards.wind,round:mjAwards.round,dragon:mjAwards.dragon,
+ rob:mjAwards.rob,kong:mjAwards.kong,last:mjAwards.last,
+ pungs:[4,'碰碰胡','All Pungs','Five triplets or Kongs and a pair.'],
+ mixed:[4,'混一色','Half flush','One suit plus honors.'],
+ pure:[8,'清一色','Full flush','One suit without honors.'],
+ honors:[8,'字一色','All honors','Only winds and dragons.']
+}
+function taiwanScore(p,i,ctx){
+ const all=[...p.h,...p.m.flat()],seat=windOf(i,ctx.dealer??0)
+ const suitsUsed=new Set(all.filter(t=>t<27).map(t=>Math.floor(t/9)))
+ let best=null
+ mjGroups(p.h,p.m.length,(parts,pair)=>{
+  const groups=[...p.m,...parts],rows=[]
+  const add=(key,tiles)=>rows.push({key,tiles,faan:twAwards[key][0]})
+  const closed=p.m.every(m=>m.concealed),last=[p.h.at(-1)]
+  if(closed)add(ctx.from==null?'closedSelf':'closed',p.h)
+  else if(ctx.from==null)add('self',last)
+  for(const key of ['kong','rob','last'])if(ctx[key])add(key,last)
+  for(const t of p.flowers||[])if((t-34)%4===seat)add('match',[t])
+  const sets=groups.filter(m=>m[0]===m[1])
+  for(const m of sets){
+   if(m[0]>=31)add('dragon',m)
+   if(m[0]===27+seat)add('wind',m)
+   if(m[0]===27+(ctx.round??0))add('round',m)
+  }
+  if(sets.length===5)add('pungs',sets.flat())
+  if(!suitsUsed.size)add('honors',all)
+  else if(suitsUsed.size===1)add(all.some(t=>t>=27)?'mixed':'pure',all)
+  if(!rows.length)add('chicken',all)
+  const tai=rows.reduce((sum,row)=>sum+row.faan,0)
+  if(!best||tai>best.tai)best={tai,faan:tai,raw:tai,base:30+10*tai,dealer:ctx.dealer??0,rows,groups:[...groups,pair]}
+  return false
+ },5)
+ return best
+}
+function taiwanGuide(){
+ return '<section class="mjGuide">'+mjPair('Taiwanese · 16 tiles','台灣麻將 · 十六張','h2')+
+  mjPair('Start with 16 tiles. The dealer starts with 17. Complete five groups and one pair. Each Kong counts as one group.','每人十六張，莊家十七張。五組面子加一對眼即可胡牌。每槓算一組。')+
+  '<div class="mjMini mjWinning">'+[[0,1,2],[9,10,11],[21,22,23],[5,6,7],[31,31,31],[27,27]].map(m=>'<div>'+m.map(t=>tile(t)).join('')+'</div>').join('')+'</div>'+
+  mjPair('Drag up to discard. Chow only from the previous seat. Pung, Kong or win from any opponent. Declare a self-draw or discard to continue.','向上拖動打牌。只可吃上家，任何一家打牌都可碰、槓或胡。自摸可選胡牌或繼續打牌。')+
+  mjPair('Replace flowers and Kongs from the back. Keep 16 tiles in reserve. LEFT counts playable tiles. The dealer stays after winning or a draw.','花牌和槓從尾補牌，保留十六張。剩餘數只計可摸的牌。莊家胡牌或流局則連莊。')+
+  mjPair('Starter scoring · 0 tai minimum','基礎計分 · 零台起胡','h3')+
+  mjPair('The discarder alone pays 30 + 10 per tai. On self-draw each opponent pays. Add 10 to each payment involving the dealer. No streak multiplier.','底三十，每台十。放銃者獨付，自摸三家付。每筆涉及莊家的收付加十，暫不計連莊加台。')+
+  mjPair('Example: a 3-tai self-draw by a non-dealer earns 60 + 60 + 70 = 190 points.','例：閒家自摸三台，收六十、六十及莊家七十，共一百九十分。')+
+  mjPair('Only these bonuses apply. Concealed self-draw includes both component bonuses.','本版只計以下台種。門清一摸三不重複計門清及自摸。')+
+  Object.values(twAwards).map(([n,zh,en])=>mjPair(en+' · '+n+' tai',zh+' · '+n+' 台')).join('')+'</section>'
+}
 function mahjongScore(p,i,context={}){
+ if(context.variant==='tw')return taiwanScore(p,i,context)
  if(p.h.length!==14-p.m.length*3)return null
  const wild=p.h.filter(t=>wildTile(t,context))
  if(!wild.length)return naturalScore(p,i,context)
@@ -2903,20 +2980,23 @@ function mahjongDeal(lesson=false,dealer=0,dice=[],rules={}){
  // Two dice cut the shuffled wall in stacks of two, before the dealer draws.
  if(dice.length)wall.push(...wall.splice(0,2*((dice[0]+dice[1])%12)))
  const players=Array.from({length:4},()=>({h:[],m:[],out:[],flowers:[]}))
+ if(rules.variant==='tw')lesson=false
  if(lesson){
   if(normalFlowers(rules))players[0].flowers.push(wall.splice(wall.indexOf(34),1)[0])
   players[0].h=[0,1,2,5,6,7,10,10,10,21,22,27,27,32]
   for(const t of players[0].h)wall.splice(wall.indexOf(t),1)
  }
+ const size=3*(rules.groups||4)+1
  const order=players.slice(dealer).concat(players.slice(0,dealer))
- for(const [i,p] of order.entries())while(p.h.length<(i?13:14))p.h.push(wall.pop())
+ for(const [i,p] of order.entries())while(p.h.length<size+Number(i===0))p.h.push(wall.pop())
  if(normalFlowers(rules))for(const p of order){
   const dealt=p.h.filter(t=>t>=34)
   p.flowers.push(...dealt)
   p.h=p.h.filter(t=>t<34)
   for(let k=dealt.length;k>0;k--)p.h.push(takeMahjongTile(wall,p,true))
  }
- return {players,wall,turn:dealer,lesson,drawn:dealer?undefined:players[0].h.at(-1)}
+ const reserve=rules.reserve?{reserve:wall.splice(0,rules.reserve)}:{}
+ return {...reserve,players,wall,turn:dealer,lesson,drawn:dealer?undefined:players[0].h.at(-1)}
 }
 function value(h,x){
  let v=0
@@ -2952,29 +3032,30 @@ function valuedHonor(t,i,r){
 // an eye and loose singles. Scoring and minimum faan are checked separately.
 function mjDistance(h,open,r){
  const tiles=sorted(h.filter(x=>!wildTile(x,r))),wild=h.length-tiles.length
- let best=8
+ const target=r.groups||4
+ let best=target*2
  function walk(a,m,d,pair){
   if(!a.length){
-   best=Math.min(best,8-2*m-Math.min(d,4-m)-pair)
+   best=Math.min(best,target*2-2*m-Math.min(d,target-m)-pair)
    return
   }
   const x=a[0],tail=a.slice(1)
   if(tail[0]===x){
    if(tail[1]===x)walk(tail.slice(2),m+1,d,pair)
    if(!pair)walk(tail.slice(1),m,d,1)
-   if(m+d<4)walk(tail.slice(1),m,d+1,pair)
+   if(m+d<target)walk(tail.slice(1),m,d+1,pair)
   }
   if(x<27){
    if(x%9<7){
     const rest=minus(tail,[x+1,x+2])
     if(rest)walk(rest,m+1,d,pair)
    }
-   if(m+d<4)for(const gap of [1,2])if(x%9+gap<9&&tail.includes(x+gap))walk(minus(tail,[x+gap]),m,d+1,pair)
+   if(m+d<target)for(const gap of [1,2])if(x%9+gap<9&&tail.includes(x+gap))walk(minus(tail,[x+gap]),m,d+1,pair)
   }
   walk(tail,m,d,pair)
  }
  walk(tiles,open,0,0)
- if(!open){
+ if(!open&&target===4){
   const unique=[...new Set(tiles)]
   if(r.pairs)best=Math.min(best,6-unique.filter(t=>tiles.indexOf(t)!==tiles.lastIndexOf(t)).length+Math.max(0,7-unique.length-wild))
   const ends=unique.filter(t=>orphanTiles.includes(t))
@@ -3049,9 +3130,9 @@ function mahjongStrategy(p,i,r,view,level=3,selected=null){
  const plan=direction(p,i,r)
  let best
  const wind=windOf(i,r.dealer)
- let known=normalFlowers(r)?flowerFaan(p.flowers||[],wind):0
+ let known=r.variant==='tw'?(p.flowers||[]).filter(t=>(t-34)%4===wind).length:normalFlowers(r)?flowerFaan(p.flowers||[],wind):0
  for(const a of p.m)if(a[0]===a[1])known+=Number(a[0]===27+wind)+Number(a[0]===27+r.round)+Number(a[0]>=31)
- const options=selected!=null?[selected]:h.length===13-3*p.m.length?[null]:new Set(h)
+ const options=selected!=null?[selected]:h.length===1+3*((r.groups||4)-p.m.length)?[null]:new Set(h)
  for(const t of options){
   if(selected==null&&t!=null&&wildTile(t,r)&&h.some(x=>!wildTile(x,r)))continue
   const rest=t==null?h:minus(h,[t]),next={...p,h:rest}
@@ -3079,7 +3160,7 @@ function claimPlan(p,c,t,i,r){
  if(goal.seven)return 'Opening your hand ends Seven Pairs.'
  if(goal.flush&&t<27&&Math.floor(t/9)!==goal.suit)return 'This suit rules out '+goal.route+'.'
  if(goal.pungs&&c.label==='Chow')return 'A Chow rules out All Pungs.'
- if(closed)return 'Claiming costs the 1-faan concealed bonus.'
+ if(closed)return r.variant==='tw'?'Claiming gives up the concealed bonus.':'Claiming costs the 1-faan concealed bonus.'
  return ''
 }
 function smartClaim(p,c,t,i,r,view,level){
@@ -3099,20 +3180,20 @@ function teachDiscard(plan){
  const why=plan.offSuit?'It is outside your target suit.':plan.isolated?'It has no matching or nearby tiles.':plan.waits.length?'This leaves a scoring wait.':'This keeps useful groups together.'
  return 'Try discarding '+nameOf(plan.t)+'. '+why
 }
-function coachSummary(plan){
- const notes=[]
+function coachSummary(plan,tw=false){
+ const notes=[],prefix=tw?'預計台數 · ':'預計番數 · ',unit=tw?' tai':' faan'
  if(plan.waits.length){
   const names=plan.waits.map(w=>w.t>=34?'wild flower':nameOf(w.t))
   notes.push('叫糊 · '+names.join(' or ')+' · '+plan.outs+' unseen')
   const scores=plan.waits.flatMap(w=>w.claim==null?[w.self]:[w.self,w.claim])
   const lo=Math.min(...scores),hi=Math.max(...scores)
-  notes.push('預計番數 · '+lo+(hi===lo?'':'–'+hi)+' faan')
+  notes.push(prefix+lo+(hi===lo?'':'–'+hi)+unit)
   if(names.length>1&&names.length<=5)notes.push(plan.waits.map(w=>(w.t>=34?'花':chineseTile(w.t))+' ×'+w.n).join('  '))
   const only=names.filter((_,k)=>plan.waits[k].claim==null)
   if(only.length)notes.push('Self-draw only: '+only.join(', '))
  }else{
   if(plan.route)notes.push('Aim for '+plan.route)
-  notes.push('預計番數 · '+plan.known+' faan in flowers & declared groups')
+  notes.push(prefix+plan.known+unit+' in flowers & declared groups')
  }
  if(plan.risk>=5)notes.push('⚠ '+plan.reason)
  return notes.join(' · ')
@@ -3272,8 +3353,10 @@ function mountMahjong(doc,deal=mahjongDeal){
  }catch{}
  let avatars=[],balances=[]
  let discardOnly=false,fresh=false,mode=0,position=0,history=[],dice=[],seat=[],dealer=0,round=0,rolling=false,saveFailed=false
- let custom={}
- const rules=()=>houseSettings(mode,custom)
+ let custom={},tw=false
+ const rules=()=>tw?taiwanRules():houseSettings(mode,custom)
+ const saveKey=()=>tw?'mahjong.match.tw.v1':mjSaveKey
+ const unit=()=>tw?'台':'番'
  const conditions=(extra={})=>({...rules(),dealer,round,retained:history.at(-1)?.position===position,...extra})
  let effect='',audio,preferences={felt:'jade',sound:true,voice:false}
  try{Object.assign(preferences,JSON.parse(localStorage.getItem('mj.style')))}catch{}
@@ -3607,13 +3690,13 @@ function mountMahjong(doc,deal=mahjongDeal){
   if(!g||online)return
   try{
    const data={custom,discardOnly,g,avatars,balances,position,history,dice,mode,level,coach,choices,selected,hint}
-   localStorage.setItem(mjSaveKey,JSON.stringify(data,(_,v)=>Array.isArray(v)&&v.concealed?{hiddenKong:[...v]}:v))
+   localStorage.setItem(saveKey(),JSON.stringify(data,(_,v)=>Array.isArray(v)&&v.concealed?{hiddenKong:[...v]}:v))
    saveFailed=false
   }catch{saveFailed=true}
  }
  function readSave(){
   try{
-   const data=JSON.parse(localStorage.getItem(mjSaveKey),(_,v)=>v?.hiddenKong?Object.assign(v.hiddenKong,{concealed:true}):v)
+   const data=JSON.parse(localStorage.getItem(saveKey()),(_,v)=>v?.hiddenKong?Object.assign(v.hiddenKong,{concealed:true}):v)
    if(data?.g?.players?.length===4&&data.avatars?.length===4&&matchModes[data.mode]&&data.position>=0&&data.position<16)return data
   }catch{}
  }
@@ -3634,7 +3717,7 @@ function mountMahjong(doc,deal=mahjongDeal){
  }
  function logbook(){
   const entries=history.slice().reverse().map((h,i)=>'<tr><td>'+(history.length-i)+' · '+roundLabel(h.position)+'</td><td>'+
-   (h.winner<0?'流局 Draw':h.winners?.length>1?h.winners.map(x=>avatar(x.i)+x.faan+'番').join(' '):avatar(h.winner)+' '+(h.winner===0?'You ':faces[windOf(h.winner,(h.position+4-(online?.id||0))%4)])+' '+h.faan+'番')+'</td><td>'+
+   (h.winner<0?'流局 Draw':h.winners?.length>1?h.winners.map(x=>avatar(x.i)+x.faan+unit()).join(' '):avatar(h.winner)+' '+(h.winner===0?'You ':faces[windOf(h.winner,(h.position+4-(online?.id||0))%4)])+' '+h.faan+unit())+'</td><td>'+
    (h.change[0]>0?'+':'')+h.change[0]+'</td></tr>').join('')
   return standings()+'<table><caption>牌局紀錄 · Hand history</caption><thead><tr><th>Hand</th><th>Winner</th><th>You</th></tr></thead><tbody>'+entries+'</tbody></table>'
  }
@@ -3650,7 +3733,7 @@ function mountMahjong(doc,deal=mahjongDeal){
   const toggle=help||g.end!==undefined?'':'<button data-act="clean" aria-pressed="'+clean+'">'+(clean?'完整 · Full':'簡潔 · Clean')+'</button>'
   if(clean)return '<div class="mjMatch"><button data-act="exit">‹ Arcade</button><span>'+roundLabel(position)+'</span>'+settingsButton()+toggle+'</div>'
   const r=rules()
-  return '<div class="mjMatch">'+toggle+settingsButton()+'<button data-act="history">紀錄 · History</button><span>'+roundLabel(position)+' · '+r.min+'–'+(r.cap||'∞')+' 番</span><span class="mjDice'+(rolling?' rolling':'')+'" aria-label="Dice '+dice.join(' and ')+'">'+dice.map(d=>'⚀⚁⚂⚃⚄⚅'[d-1]).join('')+'</span></div>'+
+  return '<div class="mjMatch">'+toggle+settingsButton()+'<button data-act="history">紀錄 · History</button><span>'+roundLabel(position)+' · '+(tw?'台灣 · 16 張':r.min+'–'+(r.cap||'∞')+' 番')+'</span><span class="mjDice'+(rolling?' rolling':'')+'" aria-label="Dice '+dice.join(' and ')+'">'+dice.map(d=>'⚀⚁⚂⚃⚄⚅'[d-1]).join('')+'</span></div>'+
     (saveFailed?'<small>無法儲存 · Local saving unavailable</small>':'')
  }
 
@@ -3661,25 +3744,30 @@ function mountMahjong(doc,deal=mahjongDeal){
   root.setAttribute?.('data-clean','false')
   clearTimeout(timer);root.scrollTop=0
   const saved=readSave()
-  const resumeButton=saved?'<button class="gold" data-act="resume">繼續 · '+(roundAfter(saved.position,saved.g,houseSettings(saved.mode,saved.custom)).complete?'Final standings':'Resume')+' · '+roundLabel(saved.position)+'</button> <button data-act="fresh">新局 · New match</button>':''
+  const resumeButton=saved?'<button class="gold" data-act="resume">繼續 · '+(roundAfter(saved.position,saved.g,tw?taiwanRules():houseSettings(saved.mode,saved.custom)).complete?'Final standings':'Resume')+' · '+roundLabel(saved.position)+'</button> <button data-act="fresh">新局 · New match</button>':''
+  const variants='<div class="mjModes mjPayments mjVariants" role="group" aria-label="Mahjong ruleset">'+
+   '<button data-variant="hk" aria-pressed="'+!tw+'">香港麻雀 · 13 張<small>Hong Kong</small></button>'+
+   '<button data-variant="tw" aria-pressed="'+tw+'">台灣麻將 · 16 張<small>Taiwanese</small></button></div>'
   const payments='<div class="mjModes mjPayments" role="group" aria-label="Discard payments">'+
    '<button data-pay="split" aria-pressed="'+!discardOnly+'">三家付 · Split payment<small>2× + 1× + 1×</small></button>'+
    '<button data-pay="only" aria-pressed="'+discardOnly+'">出銃者包晒 · Discarder pays all<small>4× + 0 + 0</small></button></div>'
-  const presets=matchModes.map((preset,i)=>i===mode?rules():preset).map((r,i)=>'<button data-mode="'+i+'" aria-pressed="'+(mode===i)+'">'+r.zh+' · '+r.name+'<small>'+r.min+'–'+(r.cap||'∞')+' 番</small></button>').join('')
+  const presets=tw?'':matchModes.map((preset,i)=>i===mode?rules():preset).map((r,i)=>'<button data-mode="'+i+'" aria-pressed="'+(mode===i)+'">'+r.zh+' · '+r.name+'<small>'+r.min+'–'+(r.cap||'∞')+' 番</small></button>').join('')
+  const setup=tw?'<p>單人 · Solo vs 3 computers<br>五組一對 · Five groups + one pair<br>底 30 · 10 per tai</p>'+opponentPicker(strength??0):
+   '<div class="mjModes">'+presets+'</div>'+opponentPicker(strength??mode)+payments+houseForm(rules())
   let last=-1
   try{last=parseInt(localStorage.getItem('mj.avatar'),10)}catch{}
-  root.innerHTML='<div class="mjPicker"><h2>麻雀館 · Mahjong Club</h2><small>v0.6 · 東 南 西 北</small>'+onlineMenu()+(resumeButton&&!fresh?'<p>'+resumeButton+'</p><button data-act="exit">返回 · Arcade</button>':'<div class="mjModes">'+presets+'</div>'+opponentPicker(strength??mode)+payments+houseForm(rules())+'<p>選擇頭像 · Tap an avatar to play</p><div class="mjPresets">'+
+  root.innerHTML='<div class="mjPicker"><h2>麻雀館 · Mahjong Club</h2><small>v0.7 · 東 南 西 北</small>'+variants+(tw?'<button data-act="style">設定 · Settings</button>':onlineMenu())+(resumeButton&&!fresh?'<p>'+resumeButton+'</p><button data-act="exit">返回 · Arcade</button>':setup+'<p>選擇頭像 · Tap an avatar to play</p><div class="mjPresets">'+
    zodiac.map((icon,i)=>'<button data-avatar="'+i+'"'+(last===i?' class="mjFavorite" aria-label="'+zodiacNames[i]+' (last used)"':'')+'><span>'+icon+'</span>'+zodiacNames[i]+'</button>').join('')+
    '</div><button data-act="exit">返回 · Arcade</button> <button class="gold" data-avatar="random">隨機 · Surprise me</button>')+'</div>'
  }
  function seatPlayers(choice){
-  position=0;history=[];fresh=false;level=strength??mode;coach=mode!==2
+  position=0;history=[];fresh=false;level=strength??(tw?0:mode);coach=tw||mode!==2
   balances=Array(4).fill(rules().points)
   const pool=zodiac.map((_,i)=>i)
   const pick=()=>Math.floor(Math.random()*pool.length)
   avatars=pool.splice(choice==='random'?pick():Number(choice),1)
   while(avatars.length<4)avatars.push(pool.splice(pick(),1)[0])
-  try{localStorage.setItem('mj.house',JSON.stringify({mode,custom}));localStorage.setItem('mj.avatar',avatars[0]);localStorage.setItem('mj.discardOnly',String(discardOnly))}catch{}
+  if(!tw)try{localStorage.setItem('mj.house',JSON.stringify({mode,custom}));localStorage.setItem('mj.avatar',avatars[0]);localStorage.setItem('mj.discardOnly',String(discardOnly))}catch{}
   start(false)
  }
  const tableView=()=>mahjongView(g.players,balances,g.wall.length)
@@ -3777,7 +3865,7 @@ function mountMahjong(doc,deal=mahjongDeal){
    return finish(winners[0],t,{from},winners)
   }
   p.h=minus(p.h,c.take);p.m.push(sorted([...c.take,t]))
-  if(p.m.filter(m=>!m.concealed).length===4)p.liable=from
+  if(!tw&&p.m.filter(m=>!m.concealed).length===4)p.liable=from
   if(c.label==='Kong')draw(c.i,true)
   else play()
  }
@@ -3848,14 +3936,14 @@ function mountMahjong(doc,deal=mahjongDeal){
    const delta=r?.change[i]||0
    return '<tr><td>'+avatar(i)+' '+seat[i]+'</td><td>'+(delta>0?'+':'')+delta+'</td><td>'+v+'</td></tr>'
   }).join('')+'</tbody></table>'
-  if(!r)return '<div class="mjReceipt"><h2>流局 · Draw</h2>Wall empty. No points exchanged.'+review+table+handReview()+next+'</div>'
+  if(!r)return '<div class="mjReceipt"><h2>流局 · Draw</h2>No playable tiles remain. No points exchanged.'+review+table+handReview()+next+'</div>'
   const perWinner=(r,w)=>{
-  const how=r.context.from==null?'自摸 · Self-draw':(r.context.rob?'搶槓 · Robbed Kong from ':'出銃 · Discard from ')+seat[r.context.from]+(discardOnly?' · 出銃者包晒 / Discarder pays all':' · 三家付 / Split payment')
+  const how=r.context.from==null?'自摸 · Self-draw':(r.context.rob?'搶槓 · Robbed Kong from ':'出銃 · Discard from ')+seat[r.context.from]+(tw?' · 放銃者付 / Discarder pays':discardOnly?' · 出銃者包晒 / Discarder pays all':' · 三家付 / Split payment')
   const groups=r.groups.concat(g.players[w].flowers?.length?[g.players[w].flowers]:[])
   const hand=groups.map(a=>'<div>'+a.map(t=>tile(t)).join('')+'</div>').join('')
   const rows=r.rows.map(({key,tiles,faan})=>{
-   const [,zh,en,reason]=mjAwards[key]
-   return '<details><summary>'+zh+' · '+en+' <b>+'+faan+' 番</b></summary><p>'+reason+'</p>'+
+   const [,zh,en,reason]=(tw?twAwards:mjAwards)[key]
+   return '<details><summary>'+zh+' · '+en+' <b>+'+faan+' '+unit()+'</b></summary><p>'+reason+'</p>'+
     (tiles.length?'<div class="mjMini mjProof">'+tiles.map(t=>tile(t)).join('')+'</div>':'')+'</details>'
   }).join('')
   return `<div class="mjReceipt"><div class="mjIdentity">${avatar(w)} ${seat[w]} · 食糊</div>
@@ -3863,7 +3951,7 @@ function mountMahjong(doc,deal=mahjongDeal){
    ${r.liable!=null?'<p>包自摸 · '+seat[r.liable]+' pays all</p>':''}
    ${r.substitutions?.map(([t,v])=>'<div class="mjMini">百搭 · Wild '+tile(t)+' → '+tile(v)+'</div>').join('')||''}
    <div class="mjMini mjWinning">${hand}</div>
-   <div class="mjExample">${r.raw} 番 ${rules().cap&&r.raw>rules().cap?' · capped at '+rules().cap:''} · ${r.base} base × ${r.context.from==null?6:4}  ${r.double?'× 2 連莊':''} = <b>${r.gain??r.change[w]}</b></div>
+   <div class="mjExample">${tw?'30 + '+r.tai+' 台 × 10 = '+r.base+' · 莊家 Dealer +10 per involved payment':`${r.raw} 番 ${rules().cap&&r.raw>rules().cap?' · capped at '+rules().cap:''} · ${r.base} base × ${r.context.from==null?6:4}  ${r.double?'× 2 連莊':''} = <b>${r.gain??r.change[w]}</b>`}</div>
    <h3>食糊解說 · Explain hand</h3><p>Tap an award to see what earned it.</p>${rows}
    </div>`
   }
@@ -3885,6 +3973,7 @@ function mountMahjong(doc,deal=mahjongDeal){
   const scroll=root.querySelector?.('.mjRiver')?.scrollTop||0
   const strips=Array.from(root.querySelectorAll?.('.mjStrip')||[],el=>({count:el.firstElementChild.childElementCount,x:el.scrollLeft}))
   const hand=handOrder(g),me=g.players[0],end=g.end!==undefined,active=!end&&!g.pending&&!choices.length&&!g.turn
+  root.setAttribute?.('data-variant',tw?'tw':'hk')
   const clean=!!preferences.clean&&!end&&!help
   root.setAttribute?.('data-clean',String(clean))
   const b=(key,label,cls='')=>{
@@ -3899,21 +3988,21 @@ function mountMahjong(doc,deal=mahjongDeal){
   let msg=choices.length?'Claim the discard or pass to keep your options open.':active?'Tap the raised draw to discard it, or select another tile.':seat[g.turn]+' is thinking…'
   if(coach&&!end){
    if(choices.length)msg=choices.some(c=>c.label==='Win')?'Choose Win to complete your hand.':'Chow makes a run. Pung makes three alike. Kong makes four and draws a replacement.'
-   else if(active)msg=hint||(selected>=0?nameOf(hand[selected])+' selected. Tap again to discard or choose another tile.':g.lesson?'Keep your three groups and the East pair. Discard the lone Green dragon.':'Build four groups and one pair. A group is three alike or three consecutive numbers in one suit.')
+   else if(active)msg=hint||(selected>=0?nameOf(hand[selected])+' selected. Tap again to discard or choose another tile.':g.lesson?'Keep your three groups and the East pair. Discard the lone Green dragon.':'Build '+(tw?'five':'four')+' groups and one pair. A group is three alike or three consecutive numbers in one suit.')
   }
   if(g.short!=null&&coach&&!end&&selected<0){
    const missing=rules().min-g.short
    msg='未夠番 · '+g.short+' of '+rules().min+' faan. Need '+missing+' more. '+(missing===1?'A dragon triplet adds 1 faan.':'Mixed one suit is worth 3 faan.')
   }
   const win=active&&g.selfDraw
-  if(win)msg='自摸 · '+win.faan+' 番 · Declare a win or discard to keep playing.'
+  if(win)msg='自摸 · '+win.faan+' '+unit()+' · Declare a win or discard to keep playing.'
   let estimate=''
   if(coach&&!end&&!help&&!clean&&!win){
    if(choices.length&&!choices.some(c=>c.label==='Win')){
     estimate=[...new Set(choices.map(c=>claimPlan(me,c,g.last.t,0,conditions())).filter(Boolean))].join(' ')
    }else if(!choices.length&&!g.pending){
     const plan=mahjongStrategy(me,0,conditions(),tableView(),3,selected>=0?hand[selected]:null)
-    estimate=coachSummary(plan)
+    estimate=coachSummary(plan,tw)
     if(active&&selected<0&&plan.waits.length)estimate='After discarding '+nameOf(plan.t)+' · '+estimate
    }
   }
@@ -3921,15 +4010,15 @@ function mountMahjong(doc,deal=mahjongDeal){
   save()
   root.innerHTML=(clean?'':'<div class="mjBar">'+b('exit','‹ Arcade')+b('level',opponentLevels[level])+b('coach',coach?'Coach on':'Coach off')+b('help',help?'Back to table':'Rules',help?'gold':'')+b('gallery','Tiles')+'</div>')+matchBar(clean)+
    (online?'<div class="mjRoomMeta">'+online.code+(online.host?' · Host':'')+absencePanel()+(g.pending?' · <span id="mjSeconds">'+g.seconds+'s</span>':'')+'<span id="mjStatus" role="status"></span></div>':'')+
-   (help?'<div class="mjHelp">'+mjGuide(rules(),discardOnly)+b('help','Back to table','gold')+(!online&&position===0&&!history.length&&!mode&&!rules().min&&rules().length!==1?b('lesson','Guided hand'):'')+'</div>':
+   (help?'<div class="mjHelp">'+(tw?taiwanGuide():mjGuide(rules(),discardOnly))+b('help','Back to table','gold')+(!tw&&!online&&position===0&&!history.length&&!mode&&!rules().min&&rules().length!==1?b('lesson','Guided hand'):'')+'</div>':
    end?receipt():'<div class="mjSeats">'+g.players.slice(1).map((p,i)=>'<div><div class="mjIdentity">'+avatar(i+1)+'<span>'+seat[i+1]+'<small>'+balances[i+1]+' pts · '+p.h.length+' tiles</small></span></div><div class="mjMini">'+melds(p)+'</div></div>').join('')+'</div>'+
    '<div class="mjCenter"><div class="mjLastRow">'+
-   (g.last?'<div class="mjLatest" role="status"><span>'+avatar(g.last.by)+seat[g.last.by]+(clean?'':' discarded')+'</span>'+tile(g.last.t)+'</div>':clean?'':'<span>Four groups + one pair</span>')+
+   (g.last?'<div class="mjLatest" role="status"><span>'+avatar(g.last.by)+seat[g.last.by]+(clean?'':' discarded')+'</span>'+tile(g.last.t)+'</div>':clean?'':'<span>'+(tw?'Five':'Four')+' groups + one pair</span>')+
    '<small class="mjWall"><b>'+g.wall.length+'</b> LEFT</small></div>'+
    river()+'</div>'+
    (clean?'':'<div class="mjNote" role="status">'+msg+(estimate?'<small class="mjEstimate">'+estimate+'</small>':'')+'</div>')+'<div class="mjMini">'+melds(me)+'</div>'+
    '<div class="mjHand">'+hand.map((t,i)=>tile(t,active,i===selected,g.drawn!==undefined&&i===hand.length-1,i,wildTile(t,rules()))).join('')+'</div>'+
-   '<div class="mjActions"><small class="mjIdentity">'+avatar(0)+'<span>'+seat[0]+'<small>'+balances[0]+' pts</small></span></small>'+(choices.length?choices.map((c,i)=>b('c'+i,c.label+(c.label==='Chow'?' '+sorted([...c.take,g.last.t]).map(x=>x%9+1).join('·'):''),'gold')).join('')+b('pass','Pass'):active?(win?b('selfDraw','Self-draw · '+win.faan+' 番','gold'):'')+kongs+(!win&&!clean&&g.drawn!==undefined?'Drew '+nameOf(g.drawn)+' ':'')+(clean||win?'':b('hint','Hint'))+b('drop','Discard',!win&&(selected>=0||g.drawn!==undefined)?'gold':''):'')+'</div>')
+   '<div class="mjActions"><small class="mjIdentity">'+avatar(0)+'<span>'+seat[0]+'<small>'+balances[0]+' pts</small></span></small>'+(choices.length?choices.map((c,i)=>b('c'+i,c.label+(c.label==='Chow'?' '+sorted([...c.take,g.last.t]).map(x=>x%9+1).join('·'):''),'gold')).join('')+b('pass','Pass'):active?(win?b('selfDraw','Self-draw · '+win.faan+' '+unit(),'gold'):'')+kongs+(!win&&!clean&&g.drawn!==undefined?'Drew '+nameOf(g.drawn)+' ':'')+(clean||win?'':b('hint','Hint'))+b('drop','Discard',!win&&(selected>=0||g.drawn!==undefined)?'gold':''):'')+'</div>')
   present()
   rolling=false
   const pile=root.querySelector?.('.mjRiver')
@@ -4078,6 +4167,11 @@ function mountMahjong(doc,deal=mahjongDeal){
    root.scrollTop=y
    return
   }
+  if(el.dataset.variant){
+   tw=el.dataset.variant==='tw';fresh=false
+   try{localStorage.setItem('mj.variant',tw?'tw':'hk')}catch{}
+   return chooseAvatar()
+  }
   if(el.dataset.mode!==undefined){delete custom.min;delete custom.cap;mode=Number(el.dataset.mode);return chooseAvatar()}
   if(a==='resume')return resume()
   if(a==='fresh'){fresh=true;return chooseAvatar()}
@@ -4138,7 +4232,7 @@ function mountMahjong(doc,deal=mahjongDeal){
    if(stage.complete)return
    position=stage.next;return start(false)
   }
-  if(a==='lesson'&&!history.length&&!mode&&!rules().min&&rules().length!==1){preferences.clean=false;saveStyle();return start(true)}
+  if(a==='lesson'&&!tw&&!history.length&&!mode&&!rules().min&&rules().length!==1){preferences.clean=false;saveStyle();return start(true)}
   if(a==='help'){help=!help;root.scrollTop=0;clearTimeout(timer);if(!online&&!help&&g.end===undefined&&!choices.length&&g.turn)return play()}
   if(a==='level'){
    strength=level=(level+1)%opponentLevels.length
@@ -4160,6 +4254,7 @@ function mountMahjong(doc,deal=mahjongDeal){
  }
  id('pickMahjong').onclick=()=>{
   id('hangar').hidden=true;root.hidden=false;doc.title='Mahjong Club · Pocket Arcade'
+  try{tw=localStorage.getItem('mj.variant')==='tw'}catch{}
   try{discardOnly=localStorage.getItem('mj.discardOnly')==='true'}catch{}
   try{
    const pref=JSON.parse(localStorage.getItem('mj.house'))

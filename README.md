@@ -8,7 +8,17 @@ While connected, open the arcade on the device you will take with you. On iPhone
 
 The download covers i-Tank, Skybreak and Mahjong Club, including their local graphics, music and effects. Play solo or against Mahjong computers. Rooms need a connection. Cantonese calls need a locally available voice. Tap **Update offline** while connected to refresh your saved version. Browser storage can be cleared or evicted, so check readiness before each trip. The standalone **i-tank.html** is also self-contained on computers.
 
-## Mahjong Club v0.6
+## Mahjong Club v0.7
+
+Pocket Arcade has one **Mahjong Club** entry. Choose **香港麻雀 · Hong Kong** or **台灣麻將 · Taiwanese** inside the club. Each variant has its own saved solo match. Both share the avatar picker, settings, touch controls, hand review and offline support. After deployment, choose **Update offline** to refresh an existing travel download.
+
+### Taiwanese starter table · 台灣十六張
+
+Choose a computer strength and tap an avatar to start. The dealer has 17 tiles, the other three seats have 16. Complete five groups and a pair. Flowers are replaced, Kongs count as one group, and the wall keeps a 16-tile reserve. LEFT shows the drawable count.
+
+The fixed v0.7 preset allows zero-tai wins. Each payment is 30 points plus 10 per tai, with 10 more when the dealer pays or receives. The discarder pays alone. For a self-draw all three opponents pay. A dealer win or draw retains the dealer. **Rules** lists all supported bonuses in English and Traditional Chinese. Advanced Taiwanese patterns, dealer streak multipliers, configurable Taiwanese house rules and Taiwanese online rooms are outside v0.7.
+
+### Hong Kong · 香港十三張
 
 ### Friends tables · v0.5
 
@@ -67,7 +77,7 @@ Choose **對手實力 · Opponents** before selecting your avatar, or tap the cu
 
 With coaching on, select a discard to preview waits and estimated faan. **Hint** highlights a suggested discard and explains the choice. Unseen counts deduct your tiles, discards, and declared groups. They include tiles hidden in opponents’ hands. Self-draw-only waits are labeled. The coach flags risky discards and calls that could break a scoring pattern. These are estimates based on the same public information available to the opponents.
 
-A single solo match saves automatically in this browser when local storage is available. Choose **繼續 · Resume** on the same device and site. Starting a new match replaces the saved game. Opening the standalone file and playing on GitHub Pages use separate storage.
+One solo match per variant saves automatically in this browser when local storage is available. Choose **繼續 · Resume** on the same device and site. Starting a new match replaces the save for that variant. Opening the standalone file and playing on GitHub Pages use separate storage.
 
 The 144-tile set supports Chow, Pung, exposed and concealed Kongs, added Kongs, robbing a Kong, Thirteen Orphans and Nine Gates. The eight flowers and seasons are revealed and replaced from the back of the wall. Gold outlines mark seat matches (1 East, 2 South, 3 West, 4 North). No flowers earns 1 faan, each seat match earns 1 and a complete quartet earns 2 instead of its seat match.
 
